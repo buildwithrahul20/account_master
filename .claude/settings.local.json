@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m alembic upgrade 0008_dr_cr_rename)",
+      "Bash(python -m alembic downgrade 0006_five_level_hierarchy)",
+      "Bash(python -m alembic upgrade head)"
+    ]
+  }
+}

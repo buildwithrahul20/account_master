@@ -1,0 +1,23 @@
+# Core
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic-settings==2.7.1
+email-validator>=2.0.0
+
+# Database
+sqlalchemy[asyncio]==2.0.49
+psycopg[binary]>=3.2.10
+alembic==1.14.1
+
+# Auth
+python-jose[cryptography]==3.3.0
+bcrypt>=4.1
+python-multipart==0.0.20
+
+# Timezone (IST deadline logic — shared with accounts app)
+tzdata>=2024.1
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.0
+httpx==0.28.1

@@ -1,0 +1,253 @@
+{
+  "info": {
+    "name": "SmartERP - Account Master",
+    "description": "Account Master backend API collection (port 8002).\n\nSetup:\n  1. Start the app: `cd accountMaster && python run.py 8002`\n  2. Run 'Login' — token is auto-saved to {{token}}\n  3. Run the Chart of Accounts requests in order:\n       - List (roots): parentCode='' returns A/L/R/X\n       - Generate Code: preview next GL code under a parent\n       - Create Account: creates GROUP/LEDGER, auto-saves the new code to {{lastAccountCode}}\n\nBase URL defaults to http://localhost:8002.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8002" },
+    { "key": "token", "value": "" },
+    { "key": "email", "value": "admin@smart.com" },
+    { "key": "password", "value": "admin" },
+    { "key": "lastAccountCode", "value": "" },
+    { "key": "lastParentCode", "value": "A" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/account-master/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var json = pm.response.json();",
+                  "if (json.results && json.results.access_token) {",
+                  "    pm.collectionVariables.set('token', json.results.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/account-master/auth/login",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Logs in as the seeded admin user. Saves JWT to {{token}}."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chart of Accounts",
+      "item": [
+        {
+          "name": "EP1 — Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/account-master/accounts/summary",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "description": "Dashboard summary — counts by type (ROOT/GROUP/LEDGER) and active/inactive split."
+          }
+        },
+        {
+          "name": "EP2 — List Accounts (roots)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts?parentCode=&page=1&limit=50&sortBy=code&sortOrder=asc",
+              "host": ["{{base_url}}"],
+              "path": ["api", "account-master", "accounts"],
+              "query": [
+                { "key": "parentCode", "value": "", "description": "Empty string = top-level ROOT accounts" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "sortBy", "value": "code" },
+                { "key": "sortOrder", "value": "asc" },
+                { "key": "search", "value": "", "disabled": true },
+                { "key": "type", "value": "LEDGER", "disabled": true, "description": "ROOT | GROUP | LEDGER" },
+                { "key": "includeInactive", "value": "false", "disabled": true }
+              ]
+            },
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "description": "Lazy-load tree pattern: pass parentCode='' for ROOTs, then re-call with parentCode=<child code> to drill in."
+          }
+        },
+        {
+          "name": "EP2 — List Accounts (children of parent)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts?parentCode={{lastParentCode}}&page=1&limit=50&sortBy=code&sortOrder=asc",
+              "host": ["{{base_url}}"],
+              "path": ["api", "account-master", "accounts"],
+              "query": [
+                { "key": "parentCode", "value": "{{lastParentCode}}" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "sortBy", "value": "code" },
+                { "key": "sortOrder", "value": "asc" }
+              ]
+            },
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "description": "Fetch direct children of {{lastParentCode}}. Change the variable to drill into any node."
+          }
+        },
+        {
+          "name": "EP3 — Account Types",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/account-master/accounts/types",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "description": "Returns the 3 supported node types (ROOT / GROUP / LEDGER) with labels, descriptions, and isPostable flag."
+          }
+        },
+        {
+          "name": "EP4 — Generate Code (preview)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts/generate-code?parentCode=A&type=GROUP",
+              "host": ["{{base_url}}"],
+              "path": ["api", "account-master", "accounts", "generate-code"],
+              "query": [
+                { "key": "parentCode", "value": "A", "description": "Existing account code (ROOT or GROUP). LEDGERs cannot have children." },
+                { "key": "type", "value": "GROUP", "description": "GROUP (+2 digits) or LEDGER (+4 digits)" }
+              ]
+            },
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "description": "Preview the next GL code for a child of parentCode. Non-binding — the final code is allocated atomically on create."
+          }
+        },
+        {
+          "name": "EP5 — Create GROUP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  var body = pm.response.json();",
+                  "  if (body.results && body.results.code) {",
+                  "    pm.collectionVariables.set('lastAccountCode', body.results.code);",
+                  "    pm.collectionVariables.set('lastParentCode', body.results.code);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/account-master/accounts",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Current Assets\",\n  \"parentCode\": \"A\",\n  \"type\": \"GROUP\"\n}"
+            },
+            "description": "Creates a GROUP under parentCode. Code auto-generated (A + 2 digits, e.g. A01). normalBalance inherits from parent unless overridden."
+          }
+        },
+        {
+          "name": "EP5 — Create LEDGER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  var body = pm.response.json();",
+                  "  if (body.results && body.results.code) {",
+                  "    pm.collectionVariables.set('lastAccountCode', body.results.code);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/account-master/accounts",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"HDFC Bank - Main\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"LEDGER\"\n}"
+            },
+            "description": "Creates a LEDGER under parentCode (must be ROOT or GROUP). Code auto-generated with 4-digit suffix. Change parentCode as needed."
+          }
+        },
+        {
+          "name": "EP5 — Create LEDGER (entity-linked: EMPLOYEE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  var body = pm.response.json();",
+                  "  if (body.results && body.results.code) {",
+                  "    pm.collectionVariables.set('lastAccountCode', body.results.code);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/account-master/accounts",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Advance to John Doe\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"LEDGER\",\n  \"entityType\": \"EMPLOYEE\",\n  \"entityId\": \"EMP00001\"\n}"
+            },
+            "description": "LEDGER tied to a specific employee. entityType + entityId must be provided together. Parent should be an entity-container GROUP like A0302 (Employee Advances). One ledger per (entityType, entityId) — duplicates return 409."
+          }
+        }
+      ]
+    }
+  ]
+}

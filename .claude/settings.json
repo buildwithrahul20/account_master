@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"e:\\\\ismart ERP\\\\Accounts\\\\accounts-master\" -Force)",
+      "Bash(Select-Object Mode, Name)"
+    ]
+  }
+}
