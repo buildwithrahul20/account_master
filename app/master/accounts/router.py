@@ -7,7 +7,7 @@ from app.database import get_db
 from app.shared.schemas import ApiResponse, success_response
 
 from app.master.accounts import service
-from app.master.accounts.schemas import CreateAccountRequest
+from app.master.accounts.schemas import CreateAccountRequest, UpdateAccountRequest
 
 router = APIRouter()
 
@@ -47,6 +47,15 @@ async def generate_next_code(
 async def list_accounts(
     page: int = Query(1, ge=1),
     limit: int = Query(50, ge=1, le=200),
+    targetType: str | None = Query(
+        None,
+        description="When set, returns eligible parent accounts for the given target type",
+        pattern="^(FOLDER|SUBFOLDER|SUB_SUBFOLDER|ACCOUNT)$",
+    ),
+    isPostable: bool | None = Query(
+        None,
+        description="Filter by postability (true=ACCOUNT leaves only, false=non-leaf only). Only used with targetType.",
+    ),
     search: str | None = Query(None),
     parentCode: str | None = Query(None, description="Pass empty string to get ROOT-level accounts"),
     type: str | None = Query(None, pattern="^(ROOT|FOLDER|SUBFOLDER|SUB_SUBFOLDER|ACCOUNT)$"),
@@ -56,7 +65,22 @@ async def list_accounts(
     db: AsyncSession = Depends(get_db),
     _user: TokenPayload = Depends(require_role("org:ae")),
 ):
-    """List/search/filter accounts. For lazy-load tree: pass `parentCode=""` for roots, then drill in by code."""
+    """List/search/filter accounts.
+
+    - With `targetType`: returns eligible parent accounts for creating a new account of that type.
+    - Without `targetType`: standard paginated list with search/filter/sort.
+      For lazy-load tree pass `parentCode=""` for roots, then drill in by code.
+    """
+    if targetType is not None:
+        response = await service.list_eligible_parents(
+            db,
+            target_type=targetType,
+            is_postable=isPostable,
+            page=page,
+            limit=limit,
+        )
+        return success_response(response.model_dump())
+
     response = await service.list_accounts(
         db,
         page=page,
@@ -80,3 +104,34 @@ async def create_account(
     """Create a GROUP or LEDGER under an existing parent. GL code is auto-generated atomically."""
     account = await service.create_account(db, payload)
     return success_response(account.model_dump())
+
+
+@router.put("/{account_id}", response_model=ApiResponse)
+async def update_account(
+    account_id: int,
+    payload: UpdateAccountRequest,
+    db: AsyncSession = Depends(get_db),
+    _user: TokenPayload = Depends(require_role("org:ae")),
+):
+    """Rename an account and/or move it to a new parent.
+
+    GL code and account type are immutable. Circular parent assignments,
+    hierarchy violations, and duplicate sibling names are rejected.
+    """
+    account = await service.update_account(db, account_id, payload)
+    return success_response(account.model_dump())
+
+
+@router.delete("/{account_id}", response_model=ApiResponse)
+async def delete_account(
+    account_id: int,
+    db: AsyncSession = Depends(get_db),
+    _user: TokenPayload = Depends(require_role("org:ae")),
+):
+    """Delete an account and all its descendants.
+
+    Blocked if the account or any descendant has posted journal entries.
+    ROOT accounts cannot be deleted. Retired GL codes are never reused.
+    """
+    result = await service.delete_account(db, account_id)
+    return success_response(result.model_dump())

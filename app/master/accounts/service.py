@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from sqlalchemy import select, func, text
+from sqlalchemy import delete, select, func, text
 from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +12,12 @@ from app.master.accounts.schemas import (
     GenerateCodeResponse,
     CreateAccountRequest,
     AccountDetailResponse,
+    EligibleParentItem,
+    EligibleParentsPagination,
+    EligibleParentsResponse,
+    UpdateAccountRequest,
+    UpdateAccountResponse,
+    DeleteAccountResponse,
 )
 
 _LEVEL = {"ROOT": 0, "FOLDER": 1, "SUBFOLDER": 2, "SUB_SUBFOLDER": 3, "ACCOUNT": 4}
@@ -389,4 +395,291 @@ async def create_account(
         isActive=account.is_active,
         createdAt=account.created_at,
         updatedAt=account.updated_at,
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# EP6 — Eligible parents (GET /accounts?targetType=...)
+# ──────────────────────────────────────────────────────────────────────────────
+async def list_eligible_parents(
+    db: AsyncSession,
+    *,
+    target_type: str,
+    is_postable: bool | None,
+    page: int,
+    limit: int,
+) -> EligibleParentsResponse:
+    """Return active accounts that are valid parents for a new account of `target_type`.
+
+    A valid parent must sit strictly above `target_type` in the hierarchy
+    (i.e. its level < target_type's level) and must be active.
+    """
+    target_level = _LEVEL.get(target_type)
+    if target_level is None or target_level == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": "targetType must be one of FOLDER, SUBFOLDER, SUB_SUBFOLDER, ACCOUNT",
+                "targetType": target_type,
+            },
+        )
+
+    eligible_types = [t for t, lvl in _LEVEL.items() if lvl < target_level]
+
+    Parent = aliased(Account)
+    base_q = (
+        select(Account, Parent.gl_code.label("parent_gl_code"))
+        .outerjoin(Parent, Account.parent_id == Parent.id)
+        .where(Account.account_type.in_(eligible_types))
+        .where(Account.is_active.is_(True))
+    )
+
+    if is_postable is not None:
+        base_q = base_q.where(Account.is_leaf.is_(is_postable))
+
+    total = (
+        await db.scalar(select(func.count()).select_from(base_q.subquery()))
+    ) or 0
+
+    offset = (page - 1) * limit
+    rows = (
+        await db.execute(base_q.order_by(Account.gl_code.asc()).offset(offset).limit(limit))
+    ).all()
+
+    accounts = [
+        EligibleParentItem(
+            id=r.Account.id,
+            code=r.Account.gl_code,
+            name=r.Account.name,
+            type=r.Account.account_type,
+            parentCode=r.parent_gl_code,
+            isPostable=r.Account.is_leaf,
+        )
+        for r in rows
+    ]
+
+    total_pages = (total + limit - 1) // limit if total else 1
+    return EligibleParentsResponse(
+        accounts=accounts,
+        pagination=EligibleParentsPagination(
+            currentPage=page,
+            totalPages=total_pages,
+            totalItems=total,
+            limit=limit,
+        ),
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Shared helpers for EP7 & EP8
+# ──────────────────────────────────────────────────────────────────────────────
+async def _is_descendant(db: AsyncSession, *, ancestor_id: int, check_id: int) -> bool:
+    """Return True if check_id is ancestor_id or any of its descendants."""
+    sql = text("""
+        WITH RECURSIVE tree AS (
+            SELECT id FROM account_master.accounts WHERE id = :ancestor_id
+            UNION ALL
+            SELECT a.id FROM account_master.accounts a
+            JOIN tree t ON a.parent_id = t.id
+        )
+        SELECT 1 FROM tree WHERE id = :check_id
+    """)
+    row = (await db.execute(sql, {"ancestor_id": ancestor_id, "check_id": check_id})).first()
+    return row is not None
+
+
+async def _collect_subtree_depth_ordered(
+    db: AsyncSession, account_id: int
+) -> list[tuple[int, int, str]]:
+    """Return [(id, depth, name), ...] for the entire subtree, deepest nodes first."""
+    sql = text("""
+        WITH RECURSIVE tree AS (
+            SELECT id, name, 0 AS depth
+            FROM account_master.accounts
+            WHERE id = :account_id
+            UNION ALL
+            SELECT a.id, a.name, t.depth + 1
+            FROM account_master.accounts a
+            JOIN tree t ON a.parent_id = t.id
+        )
+        SELECT id, depth, name FROM tree ORDER BY depth DESC
+    """)
+    rows = (await db.execute(sql, {"account_id": account_id})).all()
+    return [(row[0], row[1], row[2]) for row in rows]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# EP7 — Update / Rename
+# ──────────────────────────────────────────────────────────────────────────────
+async def update_account(
+    db: AsyncSession, account_id: int, payload: UpdateAccountRequest
+) -> UpdateAccountResponse:
+    account = await db.get(Account, account_id)
+    if account is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"message": "Account not found", "id": account_id},
+        )
+
+    # type is immutable — reject mutation
+    if payload.type is not None and payload.type != account.account_type:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "message": "Account type is immutable and cannot be changed",
+                "currentType": account.account_type,
+                "requestedType": payload.type,
+            },
+        )
+
+    new_name = payload.name.strip() if payload.name is not None else account.name
+    new_parent_id = account.parent_id
+
+    if payload.parentCode is not None:
+        new_parent = (
+            await db.execute(select(Account).where(Account.gl_code == payload.parentCode))
+        ).scalar_one_or_none()
+        if new_parent is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"message": "Parent account not found", "parentCode": payload.parentCode},
+            )
+
+        if new_parent.id != account.parent_id:
+            # Cannot assign account as its own descendant's child (circular reference)
+            if await _is_descendant(db, ancestor_id=account.id, check_id=new_parent.id):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={
+                        "code": "CIRCULAR_REFERENCE",
+                        "message": (
+                            f"Cannot move '{account.name}' into '{new_parent.name}' "
+                            f"because it would create a circular loop."
+                        ),
+                    },
+                )
+
+            # New parent must be strictly above this account in the hierarchy
+            if _LEVEL.get(new_parent.account_type, -1) >= _LEVEL[account.account_type]:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={
+                        "message": "New parent must be at a higher level in the hierarchy than this account",
+                        "parentType": new_parent.account_type,
+                        "accountType": account.account_type,
+                    },
+                )
+
+            if not new_parent.is_active:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail={"message": "New parent account is inactive", "parentCode": payload.parentCode},
+                )
+
+            new_parent_id = new_parent.id
+
+    # Name uniqueness among siblings (exclude self)
+    if new_name.lower() != account.name.lower() or new_parent_id != account.parent_id:
+        duplicate = (
+            await db.execute(
+                select(Account).where(
+                    Account.parent_id == new_parent_id,
+                    Account.id != account.id,
+                    func.lower(Account.name) == new_name.lower(),
+                )
+            )
+        ).scalar_one_or_none()
+        if duplicate is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "message": "An account with this name already exists under the same parent",
+                    "existingCode": duplicate.gl_code,
+                },
+            )
+
+    account.name = new_name
+    account.parent_id = new_parent_id
+    await db.commit()
+    await db.refresh(account)
+
+    # Resolve parent gl_code for response
+    parent_gl_code: str | None = None
+    if account.parent_id is not None:
+        parent_row = await db.get(Account, account.parent_id)
+        parent_gl_code = parent_row.gl_code if parent_row else None
+
+    return UpdateAccountResponse(
+        id=account.id,
+        code=account.gl_code,
+        name=account.name,
+        type=account.account_type,
+        parentCode=parent_gl_code,
+        updatedAt=account.updated_at,
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# EP8 — Delete
+# ──────────────────────────────────────────────────────────────────────────────
+async def delete_account(db: AsyncSession, account_id: int) -> DeleteAccountResponse:
+    account = await db.get(Account, account_id)
+    if account is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={"message": "Account not found", "id": account_id},
+        )
+
+    if account.account_type == "ROOT":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": "ROOT accounts cannot be deleted"},
+        )
+
+    # Collect entire subtree ordered deepest first (required for FK-safe deletion)
+    subtree = await _collect_subtree_depth_ordered(db, account_id)
+    all_ids = [row[0] for row in subtree]
+
+    # Block if any node in the subtree has posted journal entries
+    id_list = ", ".join(str(i) for i in all_ids)
+    tx_check = text(f"""
+        SELECT jel.account_id, COUNT(*) AS cnt
+        FROM account_master.journal_entry_lines jel
+        JOIN account_master.journal_entries je ON je.id = jel.journal_entry_id
+        WHERE je.status = 'POSTED'
+          AND jel.account_id IN ({id_list})
+        GROUP BY jel.account_id
+        ORDER BY cnt DESC
+        LIMIT 1
+    """)
+    tx_row = (await db.execute(tx_check)).first()
+    if tx_row is not None:
+        blocked_id, blocked_count = tx_row[0], tx_row[1]
+        blocked_name = next((name for id_, _, name in subtree if id_ == blocked_id), account.name)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "HAS_TRANSACTIONS",
+                "message": (
+                    f"Cannot delete '{blocked_name}' because it has "
+                    f"{blocked_count} posted transaction(s)."
+                ),
+            },
+        )
+
+    # Delete subtree bottom-up (deepest depth first) to satisfy FK RESTRICT constraint
+    from itertools import groupby
+    depth_groups: dict[int, list[int]] = {}
+    for id_, depth, _ in subtree:
+        depth_groups.setdefault(depth, []).append(id_)
+
+    for depth in sorted(depth_groups.keys(), reverse=True):
+        await db.execute(delete(Account).where(Account.id.in_(depth_groups[depth])))
+
+    await db.commit()
+
+    return DeleteAccountResponse(
+        deletedCount=len(all_ids),
+        message="Account successfully deleted." if len(all_ids) == 1
+                else f"Account and {len(all_ids) - 1} descendant(s) successfully deleted.",
     )

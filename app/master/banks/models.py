@@ -22,6 +22,7 @@ class AcmBank(Base):
     account_number: Mapped[str] = mapped_column(String(50), nullable=False)
     ifsc_code: Mapped[str] = mapped_column(String(20), nullable=False)
     branch: Mapped[str] = mapped_column(String(255), nullable=False)
+    account_type: Mapped[str | None] = mapped_column(String(50), nullable=True)  # e.g. Current Account
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(IST)

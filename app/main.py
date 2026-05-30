@@ -7,6 +7,7 @@ if sys.platform == "win32" and sys.version_info < (3, 14):
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -17,6 +18,7 @@ from app.shared.schemas import ApiErrorResponse, ErrorDetail
 
 from app.auth.router import router as auth_router
 from app.master.accounts.router import router as accounts_router
+from app.master.ledger.router import router as ledger_router
 
 app = FastAPI(
     title=settings.app_name,
@@ -95,9 +97,26 @@ app.include_router(auth_router, prefix="/api/account-master/auth", tags=["Auth"]
 # Chart of Accounts
 app.include_router(accounts_router, prefix="/api/account-master/accounts", tags=["Chart of Accounts"])
 
+# Fixed Asset Ledger
+app.include_router(ledger_router, prefix="/api/v1/master/ledger", tags=["Fixed Asset Ledger"])
+
 # Future routers (Phase 2+):
 # app.include_router(banks_router,    prefix="/api/account-master/banks",    tags=["Banks"])
 # app.include_router(vouchers_router, prefix="/api/account-master/vouchers", tags=["Vouchers"])
+
+
+def custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    app.openapi_schema = get_openapi(
+        title=settings.app_name,
+        version="0.1.0",
+        openapi_version="3.0.3",
+        routes=app.routes,
+    )
+    return app.openapi_schema
+
+app.openapi = custom_openapi
 
 
 @app.get("/account-master/health")

@@ -90,3 +90,53 @@ class AccountDetailResponse(BaseModel):
     isActive: bool
     createdAt: datetime
     updatedAt: datetime
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# EP6 — GET /accounts?targetType=... (eligible parents)
+# ──────────────────────────────────────────────────────────────────────────────
+class EligibleParentItem(BaseModel):
+    id: int
+    code: str
+    name: str
+    type: AccountType
+    parentCode: str | None
+    isPostable: bool
+
+
+class EligibleParentsPagination(BaseModel):
+    currentPage: int
+    totalPages: int
+    totalItems: int
+    limit: int
+
+
+class EligibleParentsResponse(BaseModel):
+    accounts: list[EligibleParentItem]
+    pagination: EligibleParentsPagination
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# EP7 — PUT /accounts/:id (update / rename)
+# ──────────────────────────────────────────────────────────────────────────────
+class UpdateAccountRequest(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=150)
+    type: AccountType | None = None          # accepted but immutable — validated against current
+    parentCode: str | None = None
+
+
+class UpdateAccountResponse(BaseModel):
+    id: int
+    code: str
+    name: str
+    type: AccountType
+    parentCode: str | None
+    updatedAt: datetime
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# EP8 — DELETE /accounts/:id
+# ──────────────────────────────────────────────────────────────────────────────
+class DeleteAccountResponse(BaseModel):
+    deletedCount: int
+    message: str

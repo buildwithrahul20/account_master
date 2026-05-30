@@ -47,6 +47,7 @@ class JournalEntry(Base):
     )
     source_module: Mapped[str | None] = mapped_column(String(50), nullable=True)
     source_ref_no: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    ref_no: Mapped[str | None] = mapped_column(String(100), nullable=True)  # bank UTR / NEFT ref
     is_reversal: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     reversed_entry_id: Mapped[int | None] = mapped_column(
         Integer,
@@ -87,6 +88,7 @@ class JournalEntry(Base):
         Index("ix_acm_journal_entries_date", "date"),
         Index("ix_acm_journal_entries_fy_cc", "financial_year_id", "cost_center_id"),
         Index("ix_acm_journal_entries_source", "source_module", "source_ref_no"),
+        Index("ix_acm_journal_entries_ref_no", "ref_no"),
         {"schema": "account_master"},
     )
 
@@ -172,6 +174,8 @@ class LedgerEntry(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
     date: Mapped[date] = mapped_column(Date, nullable=False)
     running_balance: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="POSTED")  # POSTED | RECONCILED
+    state: Mapped[str | None] = mapped_column(String(50), nullable=True)              # e.g. MH, DL, KA
     financial_year_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("account_master.financial_years.id", ondelete="RESTRICT"),
@@ -186,10 +190,15 @@ class LedgerEntry(Base):
             "entry_type IN ('DEBIT','CREDIT')",
             name="ck_acm_ledger_entries_type",
         ),
+        CheckConstraint(
+            "status IN ('POSTED','RECONCILED')",
+            name="ck_acm_ledger_entries_status",
+        ),
         Index("ix_acm_ledger_entries_account_date", "account_id", "date"),
         Index("ix_acm_ledger_entries_sub_ledger", "sub_ledger_id"),
         Index("ix_acm_ledger_entries_journal", "journal_entry_id"),
         Index("ix_acm_ledger_entries_fy", "financial_year_id"),
+        Index("ix_acm_ledger_entries_status", "status"),
         {"schema": "account_master"},
     )
 
