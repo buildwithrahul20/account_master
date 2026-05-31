@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from sqlalchemy import delete, select, func, text
+from sqlalchemy import select, func, text, update
 from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -636,46 +636,12 @@ async def delete_account(db: AsyncSession, account_id: int) -> DeleteAccountResp
             detail={"message": "ROOT accounts cannot be deleted"},
         )
 
-    # Collect entire subtree ordered deepest first (required for FK-safe deletion)
     subtree = await _collect_subtree_depth_ordered(db, account_id)
     all_ids = [row[0] for row in subtree]
 
-    # Block if any node in the subtree has posted journal entries
-    id_list = ", ".join(str(i) for i in all_ids)
-    tx_check = text(f"""
-        SELECT jel.account_id, COUNT(*) AS cnt
-        FROM account_master.journal_entry_lines jel
-        JOIN account_master.journal_entries je ON je.id = jel.journal_entry_id
-        WHERE je.status = 'POSTED'
-          AND jel.account_id IN ({id_list})
-        GROUP BY jel.account_id
-        ORDER BY cnt DESC
-        LIMIT 1
-    """)
-    tx_row = (await db.execute(tx_check)).first()
-    if tx_row is not None:
-        blocked_id, blocked_count = tx_row[0], tx_row[1]
-        blocked_name = next((name for id_, _, name in subtree if id_ == blocked_id), account.name)
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail={
-                "code": "HAS_TRANSACTIONS",
-                "message": (
-                    f"Cannot delete '{blocked_name}' because it has "
-                    f"{blocked_count} posted transaction(s)."
-                ),
-            },
-        )
-
-    # Delete subtree bottom-up (deepest depth first) to satisfy FK RESTRICT constraint
-    from itertools import groupby
-    depth_groups: dict[int, list[int]] = {}
-    for id_, depth, _ in subtree:
-        depth_groups.setdefault(depth, []).append(id_)
-
-    for depth in sorted(depth_groups.keys(), reverse=True):
-        await db.execute(delete(Account).where(Account.id.in_(depth_groups[depth])))
-
+    await db.execute(
+        update(Account).where(Account.id.in_(all_ids)).values(is_active=False)
+    )
     await db.commit()
 
     return DeleteAccountResponse(

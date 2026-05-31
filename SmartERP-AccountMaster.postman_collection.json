@@ -1,16 +1,103 @@
 {
   "info": {
+    "_postman_id": "a44c627c-b5cd-4ed8-ba0c-52e1340f2d4c",
     "name": "SmartERP - Account Master",
-    "description": "Account Master backend API collection (port 8002).\n\nSetup:\n  1. Start the app: `cd accountMaster && python run.py 8002`\n  2. Run 'Login' — token is auto-saved to {{token}}\n  3. Run the Chart of Accounts requests in order:\n       - List (roots): parentCode='' returns A/L/R/X\n       - Generate Code: preview next GL code under a parent\n       - Create Account: creates GROUP/LEDGER, auto-saves the new code to {{lastAccountCode}}\n\nBase URL defaults to http://localhost:8002.",
+    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: http://localhost:8002  (override {{base_url}} for staging/prod)\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "base_url", "value": "http://localhost:8002" },
-    { "key": "token", "value": "" },
-    { "key": "email", "value": "admin@smart.com" },
-    { "key": "password", "value": "admin" },
-    { "key": "lastAccountCode", "value": "" },
-    { "key": "lastParentCode", "value": "A" }
+    {
+      "key": "base_url",
+      "value": "http://localhost:8002"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "email",
+      "value": "admin@smart.com"
+    },
+    {
+      "key": "password",
+      "value": "admin"
+    },
+    {
+      "key": "lastAccountId",
+      "value": ""
+    },
+    {
+      "key": "lastAccountCode",
+      "value": ""
+    },
+    {
+      "key": "lastParentCode",
+      "value": "A"
+    },
+    {
+      "key": "fixedAssetGl",
+      "value": "A1001001"
+    },
+    {
+      "key": "employeeGl",
+      "value": "A3005001"
+    },
+    {
+      "key": "bankGl",
+      "value": "A3004001"
+    },
+    {
+      "key": "tdsReceivableGl",
+      "value": "A3006001"
+    },
+    {
+      "key": "prepaidGl",
+      "value": "A3002001"
+    },
+    {
+      "key": "clientCode",
+      "value": "A3003001"
+    },
+    {
+      "key": "gstInputGl",
+      "value": "A3007001"
+    },
+    {
+      "key": "conveyanceGl",
+      "value": "L2001001"
+    },
+    {
+      "key": "salaryLiabGl",
+      "value": "L2002001"
+    },
+    {
+      "key": "tdsPayableGl",
+      "value": "L2003001"
+    },
+    {
+      "key": "relieverGl",
+      "value": "L2001002"
+    },
+    {
+      "key": "vendorCode",
+      "value": "L2005001"
+    },
+    {
+      "key": "gstPayableGl",
+      "value": "L3001001"
+    },
+    {
+      "key": "revenueGl",
+      "value": "R1001001"
+    },
+    {
+      "key": "internalExpGl",
+      "value": "X1001001001"
+    },
+    {
+      "key": "fixedAssetEntryId",
+      "value": "1"
+    }
   ],
   "item": [
     {
@@ -20,8 +107,31 @@
           "name": "Health Check",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/account-master/health"
-          }
+            "url": {
+              "raw": "{{base_url}}/account-master/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "account-master",
+                "health"
+              ]
+            },
+            "header": [],
+            "description": "Liveness probe. No auth required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -30,32 +140,53 @@
       "item": [
         {
           "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Logs in and auto-saves JWT to {{token}}.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "var json = pm.response.json();",
-                  "if (json.results && json.results.access_token) {",
-                  "    pm.collectionVariables.set('token', json.results.access_token);",
-                  "}"
+                  "const j = pm.response.json();",
+                  "if (j && j.results && j.results.access_token) {",
+                  "    pm.collectionVariables.set('token', j.results.access_token);",
+                  "    console.log('token saved');",
+                  "}",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/account-master/auth/login",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
-            },
-            "description": "Logs in as the seeded admin user. Saves JWT to {{token}}."
-          }
+          ]
         }
       ]
     },
@@ -66,188 +197,3161 @@
           "name": "EP1 — Summary",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/account-master/accounts/summary",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "description": "Dashboard summary — counts by type (ROOT/GROUP/LEDGER) and active/inactive split."
-          }
-        },
-        {
-          "name": "EP2 — List Accounts (roots)",
-          "request": {
-            "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts?parentCode=&page=1&limit=50&sortBy=code&sortOrder=asc",
-              "host": ["{{base_url}}"],
-              "path": ["api", "account-master", "accounts"],
-              "query": [
-                { "key": "parentCode", "value": "", "description": "Empty string = top-level ROOT accounts" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "50" },
-                { "key": "sortBy", "value": "code" },
-                { "key": "sortOrder", "value": "asc" },
-                { "key": "search", "value": "", "disabled": true },
-                { "key": "type", "value": "LEDGER", "disabled": true, "description": "ROOT | GROUP | LEDGER" },
-                { "key": "includeInactive", "value": "false", "disabled": true }
+              "raw": "{{base_url}}/api/account-master/accounts/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts",
+                "summary"
               ]
             },
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
-            "description": "Lazy-load tree pattern: pass parentCode='' for ROOTs, then re-call with parentCode=<child code> to drill in."
-          }
-        },
-        {
-          "name": "EP2 — List Accounts (children of parent)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/account-master/accounts?parentCode={{lastParentCode}}&page=1&limit=50&sortBy=code&sortOrder=asc",
-              "host": ["{{base_url}}"],
-              "path": ["api", "account-master", "accounts"],
-              "query": [
-                { "key": "parentCode", "value": "{{lastParentCode}}" },
-                { "key": "page", "value": "1" },
-                { "key": "limit", "value": "50" },
-                { "key": "sortBy", "value": "code" },
-                { "key": "sortOrder", "value": "asc" }
-              ]
-            },
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "description": "Fetch direct children of {{lastParentCode}}. Change the variable to drill into any node."
-          }
-        },
-        {
-          "name": "EP3 — Account Types",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/account-master/accounts/types",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "description": "Returns the 3 supported node types (ROOT / GROUP / LEDGER) with labels, descriptions, and isPostable flag."
-          }
-        },
-        {
-          "name": "EP4 — Generate Code (preview)",
-          "request": {
-            "method": "GET",
-            "url": {
-              "raw": "{{base_url}}/api/account-master/accounts/generate-code?parentCode=A&type=GROUP",
-              "host": ["{{base_url}}"],
-              "path": ["api", "account-master", "accounts", "generate-code"],
-              "query": [
-                { "key": "parentCode", "value": "A", "description": "Existing account code (ROOT or GROUP). LEDGERs cannot have children." },
-                { "key": "type", "value": "GROUP", "description": "GROUP (+2 digits) or LEDGER (+4 digits)" }
-              ]
-            },
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "description": "Preview the next GL code for a child of parentCode. Non-binding — the final code is allocated atomically on create."
-          }
-        },
-        {
-          "name": "EP5 — Create GROUP",
+            "description": "Dashboard counts: total, by type, active/inactive split."
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  var body = pm.response.json();",
-                  "  if (body.results && body.results.code) {",
-                  "    pm.collectionVariables.set('lastAccountCode', body.results.code);",
-                  "    pm.collectionVariables.set('lastParentCode', body.results.code);",
-                  "  }",
-                  "}"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/account-master/accounts",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Current Assets\",\n  \"parentCode\": \"A\",\n  \"type\": \"GROUP\"\n}"
-            },
-            "description": "Creates a GROUP under parentCode. Code auto-generated (A + 2 digits, e.g. A01). normalBalance inherits from parent unless overridden."
-          }
+          ]
         },
         {
-          "name": "EP5 — Create LEDGER",
+          "name": "EP2 — Account Types",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts/types",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts",
+                "types"
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Returns allowed account types with labels and postable flag."
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  var body = pm.response.json();",
-                  "  if (body.results && body.results.code) {",
-                  "    pm.collectionVariables.set('lastAccountCode', body.results.code);",
-                  "  }",
-                  "}"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/account-master/accounts",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"HDFC Bank - Main\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"LEDGER\"\n}"
-            },
-            "description": "Creates a LEDGER under parentCode (must be ROOT or GROUP). Code auto-generated with 4-digit suffix. Change parentCode as needed."
-          }
+          ]
         },
         {
-          "name": "EP5 — Create LEDGER (entity-linked: EMPLOYEE)",
+          "name": "EP3 — Generate Code",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts/generate-code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts",
+                "generate-code"
+              ],
+              "query": [
+                {
+                  "key": "parentCode",
+                  "value": "{{lastParentCode}}",
+                  "description": "Parent GL code (e.g. A, L, A1001)"
+                },
+                {
+                  "key": "type",
+                  "value": "ACCOUNT",
+                  "description": "FOLDER | SUBFOLDER | SUB_SUBFOLDER | ACCOUNT"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Preview the next available GL code under a parent."
+          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  var body = pm.response.json();",
-                  "  if (body.results && body.results.code) {",
-                  "    pm.collectionVariables.set('lastAccountCode', body.results.code);",
-                  "  }",
-                  "}"
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
                 ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "EP4 — List Accounts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number (1-based)"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page"
+                },
+                {
+                  "key": "parentCode",
+                  "value": "",
+                  "description": "Filter by parent GL code"
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "description": "FOLDER | SUBFOLDER | SUB_SUBFOLDER | ACCOUNT"
+                },
+                {
+                  "key": "targetType",
+                  "value": "",
+                  "description": "Alias filter for UI dropdowns"
+                },
+                {
+                  "key": "isPostable",
+                  "value": "",
+                  "description": "true | false"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Search by name or code"
+                },
+                {
+                  "key": "includeInactive",
+                  "value": "false",
+                  "description": "Include soft-deleted accounts"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "code",
+                  "description": "Field to sort by"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc",
+                  "description": "asc | desc"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Paginated account list with optional filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EP5 — Create Account",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/api/account-master/accounts",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts"
+              ]
+            },
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
+            "description": "Creates a new GL account under parentCode. Auto-saves id → {{lastAccountId}} and code → {{lastAccountCode}}.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Advance to John Doe\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"LEDGER\",\n  \"entityType\": \"EMPLOYEE\",\n  \"entityId\": \"EMP00001\"\n}"
+              "raw": "{\n  \"name\": \"Test Account\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"ACCOUNT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.success && res.data) {",
+                  "    pm.collectionVariables.set(\"lastAccountId\",   String(res.data.id   ?? \"\"));",
+                  "    pm.collectionVariables.set(\"lastAccountCode\", String(res.data.code ?? \"\"));",
+                  "    console.log(\"account id =\", res.data.id, \" code =\", res.data.code);",
+                  "}",
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EP6 — Update Account",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts/{{lastAccountId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts",
+                "{{lastAccountId}}"
+              ]
             },
-            "description": "LEDGER tied to a specific employee. entityType + entityId must be provided together. Parent should be an entity-container GROUP like A0302 (Employee Advances). One ledger per (entityType, entityId) — duplicates return 409."
-          }
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Rename or reparent an account by its numeric id.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Account Name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "EP7 — Delete Account",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/account-master/accounts/{{lastAccountId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "account-master",
+                "accounts",
+                "{{lastAccountId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "description": "Soft-delete (deactivate) an account. Fails if it has children or journal entries."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                ]
+              }
+            }
+          ]
         }
-      ]
+      ],
+      "description": "CRUD operations for the Chart of Accounts hierarchy (GL codes)."
+    },
+    {
+      "name": "Ledger Views",
+      "item": [
+        {
+          "name": "Fixed Assets",
+          "item": [
+            {
+              "name": "Fixed Assets — Summary",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/fixed-assets/{{fixedAssetGl}}/summary",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "fixed-assets",
+                    "{{fixedAssetGl}}",
+                    "summary"
+                  ],
+                  "query": [
+                    {
+                      "key": "asOfDate",
+                      "value": "",
+                      "description": "ISO date (YYYY-MM-DD) — defaults to today"
+                    },
+                    {
+                      "key": "includeDisposed",
+                      "value": "false",
+                      "description": "Include disposed assets"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Fixed Assets — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/fixed-assets/{{fixedAssetGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "fixed-assets",
+                    "{{fixedAssetGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": ""
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "asOfDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "PURCHASE | DEPRECIATION | DISPOSAL | ADJUSTMENT"
+                    },
+                    {
+                      "key": "assetStatus",
+                      "value": "",
+                      "description": "ACTIVE | DISPOSED | UNDER_MAINTENANCE"
+                    },
+                    {
+                      "key": "assetTag",
+                      "value": "",
+                      "description": "Asset tag filter"
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "date",
+                      "description": ""
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "desc",
+                      "description": "asc | desc"
+                    },
+                    {
+                      "key": "includeReversed",
+                      "value": "false",
+                      "description": ""
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Fixed Assets — Entry Details",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/fixed-assets/entries/{{fixedAssetEntryId}}/details",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "fixed-assets",
+                    "entries",
+                    "{{fixedAssetEntryId}}",
+                    "details"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "description": "Full detail for a single fixed-asset journal entry."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Employee Advances",
+          "item": [
+            {
+              "name": "Employee Advances — Validate Settlement",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/validate-settlement",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-advances",
+                    "{{employeeGl}}",
+                    "validate-settlement"
+                  ],
+                  "query": [
+                    {
+                      "key": "creditAmount",
+                      "value": "1000",
+                      "description": "Credit amount to validate (must be > 0)"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Employee Advances — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-advances",
+                    "{{employeeGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "ADVANCE | SETTLEMENT | ADJUSTMENT"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "OPEN | PARTIALLY_SETTLED | SETTLED"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Employee Advances — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-advances",
+                    "{{employeeGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Employee Advances — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-advances",
+                    "{{employeeGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Reliever Expense (X1001001003)",
+          "item": [
+            {
+              "name": "Reliever — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/reliever/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "reliever",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reliever — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/reliever/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "reliever",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": ""
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Search term"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reliever — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/reliever/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "reliever",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Bank Ledger (A3004xxx)",
+          "item": [
+            {
+              "name": "Bank — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/bank/{{bankGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "bank",
+                    "{{bankGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Bank — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/bank/{{bankGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "bank",
+                    "{{bankGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "CLEARED | UNCLEARED | BOUNCED"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Bank — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/bank/{{bankGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "bank",
+                    "{{bankGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "TDS Receivable (A3006xxx)",
+          "item": [
+            {
+              "name": "TDS Receivable — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/tds-receivable/{{tdsReceivableGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "tds-receivable",
+                    "{{tdsReceivableGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "TDS Receivable — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/tds-receivable/{{tdsReceivableGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "tds-receivable",
+                    "{{tdsReceivableGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "quarter",
+                      "value": "",
+                      "description": "Q1 | Q2 | Q3 | Q4"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "TDS Receivable — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/tds-receivable/{{tdsReceivableGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "tds-receivable",
+                    "{{tdsReceivableGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Prepaid Expense (A3002xxx)",
+          "item": [
+            {
+              "name": "Prepaid — Validate Amortization",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/prepaid/{{prepaidGl}}/validate-amortization",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "prepaid",
+                    "{{prepaidGl}}",
+                    "validate-amortization"
+                  ],
+                  "query": [
+                    {
+                      "key": "creditAmount",
+                      "value": "5000",
+                      "description": "Amount to amortize (> 0)"
+                    },
+                    {
+                      "key": "jvDate",
+                      "value": "",
+                      "description": "Journal voucher date (ISO)"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Prepaid — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/prepaid/{{prepaidGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "prepaid",
+                    "{{prepaidGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": ""
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "voucherType",
+                      "value": "",
+                      "description": "Voucher type filter"
+                    },
+                    {
+                      "key": "vendor",
+                      "value": "",
+                      "description": "Vendor name filter"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Prepaid — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/prepaid/{{prepaidGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "prepaid",
+                    "{{prepaidGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Sundry Debtors / Client AR (A3003xxx)",
+          "item": [
+            {
+              "name": "Sundry Debtors — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/sundry-debtors/{{clientCode}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "sundry-debtors",
+                    "{{clientCode}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sundry Debtors — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/sundry-debtors/{{clientCode}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "sundry-debtors",
+                    "{{clientCode}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "INVOICE | RECEIPT | CREDIT_NOTE"
+                    },
+                    {
+                      "key": "searchTerm",
+                      "value": "",
+                      "description": "Search by invoice no or narration"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Sundry Debtors — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/sundry-debtors/{{clientCode}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "sundry-debtors",
+                    "{{clientCode}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "GST Input (A3007xxx)",
+          "item": [
+            {
+              "name": "GST Input — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/gst-input/{{gstInputGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "gst-input",
+                    "{{gstInputGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GST Input — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/gst-input/{{gstInputGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "gst-input",
+                    "{{gstInputGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "CLAIMABLE | CLAIMED | INELIGIBLE"
+                    },
+                    {
+                      "key": "searchTerm",
+                      "value": "",
+                      "description": "Search term"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GST Input — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/gst-input/{{gstInputGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "gst-input",
+                    "{{gstInputGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Conveyance Payable (L2001001)",
+          "item": [
+            {
+              "name": "Conveyance Payable — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/conveyance-payable/{{conveyanceGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "conveyance-payable",
+                    "{{conveyanceGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Conveyance Payable — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/conveyance-payable/{{conveyanceGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "conveyance-payable",
+                    "{{conveyanceGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "ACCRUAL | PAYMENT"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "PENDING | PAID"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Conveyance Payable — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/conveyance-payable/{{conveyanceGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "conveyance-payable",
+                    "{{conveyanceGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Salary & Compliance Liability (L2002xxx)",
+          "item": [
+            {
+              "name": "Salary Liability — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/salary-liability/{{salaryLiabGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "salary-liability",
+                    "{{salaryLiabGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Salary Liability — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/salary-liability/{{salaryLiabGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "salary-liability",
+                    "{{salaryLiabGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "batchSearch",
+                      "value": "",
+                      "description": "Payroll batch ID or month"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Salary Liability — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/salary-liability/{{salaryLiabGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "salary-liability",
+                    "{{salaryLiabGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "TDS Payable (L2003xxx)",
+          "item": [
+            {
+              "name": "TDS Payable — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/tds-payable/{{tdsPayableGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "tds-payable",
+                    "{{tdsPayableGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "TDS Payable — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/tds-payable/{{tdsPayableGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "tds-payable",
+                    "{{tdsPayableGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Search by deductee or challan no"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "TDS Payable — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/tds-payable/{{tdsPayableGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "tds-payable",
+                    "{{tdsPayableGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Employee Reliever Payable (L2001002)",
+          "item": [
+            {
+              "name": "Employee Reliever — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-reliever/{{relieverGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-reliever",
+                    "{{relieverGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Employee Reliever — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-reliever/{{relieverGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-reliever",
+                    "{{relieverGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "ACCRUAL | PAYMENT"
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "PENDING | PAID"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Employee Reliever — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/employee-reliever/{{relieverGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "employee-reliever",
+                    "{{relieverGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Vendor Ledger (L2005)",
+          "item": [
+            {
+              "name": "Vendor — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/vendor/{{vendorCode}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "vendor",
+                    "{{vendorCode}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Vendor — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/vendor/{{vendorCode}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "vendor",
+                    "{{vendorCode}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Search term"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "BILL | PAYMENT | DEBIT_NOTE | CREDIT_NOTE"
+                    },
+                    {
+                      "key": "statusFilter",
+                      "value": "",
+                      "description": "OPEN | PARTIAL | PAID | OVERDUE"
+                    },
+                    {
+                      "key": "category",
+                      "value": "",
+                      "description": "GL prefix category filter"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Vendor — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/vendor/{{vendorCode}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "vendor",
+                    "{{vendorCode}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Statutory GST Payable (L3000 series)",
+          "item": [
+            {
+              "name": "Statutory GST — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/statutory-liability/{{gstPayableGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "statutory-liability",
+                    "{{gstPayableGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Statutory GST — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/statutory-liability/{{gstPayableGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "statutory-liability",
+                    "{{gstPayableGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Search by GSTIN or period"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Statutory GST — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/statutory-liability/{{gstPayableGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "statutory-liability",
+                    "{{gstPayableGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Revenue / Direct Income (R1001xxx)",
+          "item": [
+            {
+              "name": "Revenue — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/revenue/{{revenueGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "revenue",
+                    "{{revenueGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Revenue — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/revenue/{{revenueGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "revenue",
+                    "{{revenueGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "INVOICE | CREDIT_NOTE | RECEIPT"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Search term"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Revenue — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/revenue/{{revenueGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "revenue",
+                    "{{revenueGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Internal Expense (Travel/Hotel/Parking/Food)",
+          "item": [
+            {
+              "name": "Internal Expense — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/internal/{{internalExpGl}}/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "internal",
+                    "{{internalExpGl}}",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Internal Expense — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/internal/{{internalExpGl}}/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "internal",
+                    "{{internalExpGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": "Items per page"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Employee name or voucher no"
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "",
+                      "description": "Cost center code"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Internal Expense — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/internal/{{internalExpGl}}/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "internal",
+                    "{{internalExpGl}}",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "HK Materials Expense (X1001004001)",
+          "item": [
+            {
+              "name": "HK Materials — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/hk-materials/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "hk-materials",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "HK Materials — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/hk-materials/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "hk-materials",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": ""
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Search term"
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "PO | GRN | PAYMENT"
+                    },
+                    {
+                      "key": "vendorName",
+                      "value": "",
+                      "description": "Vendor name filter"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Salary & Wages Expense (X2001001001)",
+          "item": [
+            {
+              "name": "Salary & Wages — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/salary-wages/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "salary-wages",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Salary & Wages — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/salary-wages/entries",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "salary-wages",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "description": ""
+                    },
+                    {
+                      "key": "department",
+                      "value": "",
+                      "description": "Department code"
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "",
+                      "description": "Cost center code"
+                    },
+                    {
+                      "key": "startDate",
+                      "value": "",
+                      "description": "ISO date"
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "",
+                      "description": "ISO date"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Salary & Wages — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/master/ledger/expense/salary-wages/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "master",
+                    "ledger",
+                    "expense",
+                    "salary-wages",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "description": "Read-only specialized ledger endpoints. Set the appropriate GL code variable before running."
     }
   ]
 }

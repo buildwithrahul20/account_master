@@ -27,6 +27,7 @@ from app.master.financial_years.models import FinancialYear             # noqa: 
 from app.master.cost_centers.models import CostCenter                   # noqa: F401
 from app.master.sites.models import Site                                 # noqa: F401
 from app.master.voucher_sequences.models import VoucherSequence         # noqa: F401
+from app.master.voucher_counters.models import VoucherCounter           # noqa: F401
 from app.ledger.models import SubLedger, AccountOpeningBalance           # noqa: F401
 from app.master.ledger.models import (                                   # noqa: F401
     AssetCategory, FixedAsset, PrepaidExpense,

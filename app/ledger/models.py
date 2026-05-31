@@ -27,7 +27,7 @@ class SubLedger(Base):
         nullable=False,
     )
     entity_type: Mapped[str] = mapped_column(String(20), nullable=False)
-    entity_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    entity_id: Mapped[str] = mapped_column(String(50), nullable=False)
     gl_code: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     is_active: Mapped[bool] = mapped_column(Integer, nullable=False, default=True)
