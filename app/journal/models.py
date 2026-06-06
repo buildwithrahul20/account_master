@@ -126,7 +126,7 @@ class JournalEntryLine(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "entry_type IN ('DEBIT','CREDIT')",
+            "entry_type IN ('DR','CR')",
             name="ck_acm_journal_entry_lines_type",
         ),
         CheckConstraint("amount > 0", name="ck_acm_journal_entry_lines_amount"),
@@ -187,7 +187,7 @@ class LedgerEntry(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "entry_type IN ('DEBIT','CREDIT')",
+            "entry_type IN ('DR','CR')",
             name="ck_acm_ledger_entries_type",
         ),
         CheckConstraint(

@@ -1,6 +1,7 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -23,6 +24,7 @@ class AcmBank(Base):
     ifsc_code: Mapped[str] = mapped_column(String(20), nullable=False)
     branch: Mapped[str] = mapped_column(String(255), nullable=False)
     account_type: Mapped[str | None] = mapped_column(String(50), nullable=True)  # e.g. Current Account
+    current_balance: Mapped[Decimal] = mapped_column(Numeric(15, 2), nullable=False, default=Decimal("0.00"))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(IST)

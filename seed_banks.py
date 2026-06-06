@@ -34,12 +34,12 @@ NEW_ACCOUNT_NODES = [
 ]
 
 BANKS = [
-    # (bank_code, gl_code, bank_name, account_number, ifsc_code, branch)
-    ("BNK0001", "A3004001001", "HDFC Bank",             "50100012345678",  "HDFC0001234", "Bandra Kurla Complex, Mumbai"),
-    ("BNK0002", "A3004001002", "Punjab National Bank",  "1234567890",      "PUNB0001234", "Connaught Place, New Delhi"),
-    ("BNK0003", "A3004001003", "State Bank of India",   "00000123456789",  "SBIN0001234", "Connaught Place, New Delhi"),
-    ("BNK0004", "A3004001004", "ICICI Bank",            "000705012345678", "ICIC0001234", "Nariman Point, Mumbai"),
-    ("BNK0005", "A3004001005", "Axis Bank",             "910010012345678", "UTIB0001234", "MG Road, Bengaluru"),
+    # (bank_code, gl_code, bank_name, account_number, ifsc_code, branch, current_balance)
+    ("BNK0001", "A3004001001", "HDFC Bank",             "50100012345678",  "HDFC0001234", "Bandra Kurla Complex, Mumbai", 1250000.00),
+    ("BNK0002", "A3004001002", "Punjab National Bank",  "1234567890",      "PUNB0001234", "Connaught Place, New Delhi",   875000.50),
+    ("BNK0003", "A3004001003", "State Bank of India",   "00000123456789",  "SBIN0001234", "Connaught Place, New Delhi",   2100000.00),
+    ("BNK0004", "A3004001004", "ICICI Bank",            "000705012345678", "ICIC0001234", "Nariman Point, Mumbai",        430000.75),
+    ("BNK0005", "A3004001005", "Axis Bank",             "910010012345678", "UTIB0001234", "MG Road, Bengaluru",           620500.00),
 ]
 
 
@@ -65,13 +65,13 @@ async def main() -> None:
         await db.flush()
 
         # ── 2. Insert bank rows ─────────────────────────────────────────────
-        for bank_code, gl_code, bank_name, account_number, ifsc_code, branch in BANKS:
+        for bank_code, gl_code, bank_name, account_number, ifsc_code, branch, current_balance in BANKS:
             result = await db.execute(
                 text(
                     "INSERT INTO account_master.banks "
-                    "  (bank_code, gl_code, bank_name, account_number, ifsc_code, branch, is_active, created_at, updated_at) "
-                    "VALUES (:bank_code, :gl_code, :bank_name, :account_number, :ifsc_code, :branch, true, now(), now()) "
-                    "ON CONFLICT (bank_code) DO NOTHING"
+                    "  (bank_code, gl_code, bank_name, account_number, ifsc_code, branch, current_balance, is_active, created_at, updated_at) "
+                    "VALUES (:bank_code, :gl_code, :bank_name, :account_number, :ifsc_code, :branch, :current_balance, true, now(), now()) "
+                    "ON CONFLICT (bank_code) DO UPDATE SET current_balance = EXCLUDED.current_balance"
                 ),
                 {
                     "bank_code": bank_code,
@@ -80,12 +80,10 @@ async def main() -> None:
                     "account_number": account_number,
                     "ifsc_code": ifsc_code,
                     "branch": branch,
+                    "current_balance": current_balance,
                 },
             )
-            if result.rowcount:
-                print(f"add   bank  {bank_code}  ({bank_name})")
-            else:
-                print(f"skip  bank  {bank_code}  ({bank_name}) — already exists")
+            print(f"upsert bank  {bank_code}  ({bank_name})  balance={current_balance:,.2f}")
 
         await db.commit()
 

@@ -6,6 +6,8 @@ from app.auth.dependencies import create_access_token
 from app.auth.schemas import LoginRequest, TokenResponse
 from app.database import get_db
 from app.identity.models import User, UserRole
+from app.master.cost_centers.models import CostCenter
+from app.master.employees.models import Employee
 from app.shared.password import verify_password
 from app.shared.schemas import ApiResponse, success_response
 
@@ -30,4 +32,24 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
         "email": user.email,
         "roles": roles,
     })
-    return success_response(TokenResponse(access_token=token).model_dump())
+
+    emp_result = await db.execute(
+        select(Employee, CostCenter.name)
+        .outerjoin(CostCenter, Employee.cost_center_id == CostCenter.id)
+        .where(Employee.email == user.email)
+    )
+    row = emp_result.first()
+    name = region = role = None
+    if row:
+        emp, cost_center_name = row
+        name = f"{emp.first_name} {emp.last_name}"
+        region = cost_center_name
+    if roles:
+        role = roles[0]
+
+    return success_response(TokenResponse(
+        access_token=token,
+        name=name,
+        role=role,
+        region=region,
+    ).model_dump())

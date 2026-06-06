@@ -30,6 +30,7 @@ from app.master.ledger.schemas import (
     ConveyancePayableEntriesData,
     ConveyancePayableFooterData,
     ConveyancePayableHeaderData,
+    EmployeeAdvanceEntry,
     EmployeeRelieverEntry,
     EmployeeRelieverEntriesData,
     EmployeeRelieverFooterData,
@@ -519,7 +520,7 @@ async def get_fixed_asset_details(
             custodian=None,
             insurance=None,
             amcStatus=None,
-            approvedBy=row.approved_by,
+            approvedBy=str(row.approved_by) if row.approved_by else None,
         ),
         financialRules=FinancialRules(
             salvageValue=None,
@@ -617,7 +618,24 @@ async def validate_settlement_credit(
         )
     ).one()
 
-    outstanding = (row.total_debit or Decimal("0")) - (row.total_credit or Decimal("0"))
+    # Include opening balance from account_opening_balances (carry-forward from prior FY).
+    fy = (
+        await db.execute(select(FinancialYear).where(FinancialYear.is_active.is_(True)))
+    ).scalar_one_or_none()
+    ob_amount = Decimal("0")
+    if fy:
+        ob = (
+            await db.execute(
+                select(AccountOpeningBalance).where(
+                    AccountOpeningBalance.sub_ledger_id == sub_ledger.id,
+                    AccountOpeningBalance.financial_year_id == fy.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if ob:
+            ob_amount = ob.opening_balance if ob.balance_type == "DR" else -ob.opening_balance
+
+    outstanding = ob_amount + (row.total_debit or Decimal("0")) - (row.total_credit or Decimal("0"))
 
     if outstanding <= Decimal("0"):
         raise HTTPException(
@@ -821,7 +839,7 @@ async def get_employee_advance_entries(
                 narration=row.narration,
                 refNo=row.ref_no,
                 counterparty=row.counterparty,
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
                 attachments=row.attachments or 0,
                 costCenter=row.cost_center or "Unmapped",
                 customer=row.customer or "-",
@@ -867,7 +885,25 @@ async def get_employee_advance_footer(
 
     total_debit: Decimal = row.total_debit or Decimal("0")
     total_credit: Decimal = row.total_credit or Decimal("0")
-    net = total_debit - total_credit
+
+    # Include opening balance so footer reconciles with the header opening balance row.
+    fy = (
+        await db.execute(select(FinancialYear).where(FinancialYear.is_active.is_(True)))
+    ).scalar_one_or_none()
+    ob_signed = Decimal("0")
+    if fy:
+        ob = (
+            await db.execute(
+                select(AccountOpeningBalance).where(
+                    AccountOpeningBalance.sub_ledger_id == sub_ledger.id,
+                    AccountOpeningBalance.financial_year_id == fy.id,
+                )
+            )
+        ).scalar_one_or_none()
+        if ob:
+            ob_signed = ob.opening_balance if ob.balance_type == "DR" else -ob.opening_balance
+
+    net = ob_signed + total_debit - total_credit
     closing_balance = abs(net)
     closing_type = "DR" if net >= 0 else "CR"
 
@@ -1134,7 +1170,7 @@ async def get_bank_entries(
                 # EC-1: orphan transaction — counterparty account was deleted/missing
                 counterparty=row.counterparty or _UNCATEGORIZED,
                 refNo=row.ref_no or "-",
-                approvedBy=row.approved_by or "-",
+                approvedBy=str(row.approved_by) if row.approved_by else "-",
                 status=row.ledger_status or "POSTED",
                 costCenter=row.cost_center or "Unmapped",
                 customer=row.customer or "-",
@@ -1846,7 +1882,7 @@ async def get_prepaid_entries(
                 site=row.site or "-",
                 state=state,
                 costCenter=row.cost_center or "-",
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
             )
         )
 
@@ -2194,7 +2230,7 @@ async def get_sundry_debtor_entries(
                 costCenter=row.cost_center or "Unmapped",
                 site=row.site or "Unmapped",
                 state=row.state or "Unmapped",
-                approvedBy=row.approved_by or "-",
+                approvedBy=str(row.approved_by) if row.approved_by else "-",
                 # EC-2: null when no files so UI hides the download button
                 attachmentBundleUrl=row.attachment_url,
             )
@@ -2517,7 +2553,7 @@ async def get_gst_input_entries(
                 customer=row.customer or "Unmapped",
                 site=row.site or "Unmapped",
                 state=row.state or "Unmapped",
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
                 attachmentBundleUrl=row.attachment_url,
                 status=_gst_display_status(row.journal_status, row.is_reversal),
             )
@@ -2799,7 +2835,7 @@ async def get_conveyance_entries(
                 claimId=row.claim_id if not is_dr else "-",
                 period=row.date.strftime("%b-%y") if row.date else None,
                 counterparty=counterparty or "-",
-                approvedBy=row.approved_by or "-",
+                approvedBy=str(row.approved_by) if row.approved_by else "-",
                 attachmentBundleUrl=attachment_url,
                 costCenter=row.cost_center or "Unmapped",
                 customer=row.customer or "-",
@@ -3699,7 +3735,7 @@ async def get_employee_reliever_entries(
                 claimId=row.claim_id if not is_dr else "-",
                 period=row.date.strftime("%b-%y") if row.date else None,
                 counterparty=counterparty or "-",
-                approvedBy=row.approved_by or "-",
+                approvedBy=str(row.approved_by) if row.approved_by else "-",
                 attachmentBundleUrl=attachment_url,
                 costCenter=row.cost_center or "Unmapped",
                 customer=row.customer or "-",
@@ -3972,7 +4008,7 @@ async def get_reliever_expense_entries(
                 customer=row.customer or "-",
                 state=row.state or "-",
                 days=row.days,
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
             )
         )
 
@@ -4341,7 +4377,7 @@ async def get_vendor_entries(
                 invoice=row.invoice_no,
                 counterparty=counterparty,
                 type=row_category,
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
                 attachments=row.attachment_url,
                 costCenter=row.cost_center,
                 customer=row.customer,
@@ -4983,7 +5019,7 @@ async def get_revenue_entries(
                 refNo=ref,
                 counterparty=row.customer,
                 type=entry_type_label,
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
                 attachments=row.attachments or 0,
                 costCenter=row.cost_center,
                 customer=row.customer,
@@ -5330,7 +5366,7 @@ async def get_internal_expense_entries(
                 customer=row.customer or "-",
                 site=row.site or "-",
                 state=row.state or "-",
-                approvedBy=row.approved_by or "-",
+                approvedBy=str(row.approved_by) if row.approved_by else "-",
                 attachments=int(row.attachment_count or 0),
                 status=display_status,
                 rowType="normal",
@@ -5808,7 +5844,7 @@ async def get_salary_wages_entries(
                 site=row.site,
                 state=row.state,
                 counterpartyLedger=counterparty,
-                approvedBy=row.approved_by,
+                approvedBy=str(row.approved_by) if row.approved_by else None,
                 paymentMode=payment_mode,
                 narration=row.narration,
                 debit=row.amount if is_dr else None,

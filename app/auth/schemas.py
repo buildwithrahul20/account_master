@@ -9,6 +9,9 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    name: str | None = None
+    role: str | None = None
+    region: str | None = None
 
 
 class TokenPayload(BaseModel):
