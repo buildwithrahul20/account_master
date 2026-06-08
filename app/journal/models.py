@@ -1,10 +1,13 @@
 from datetime import date, datetime
 from decimal import Decimal
 
+import uuid
+
 from sqlalchemy import (
     Boolean, CheckConstraint, Date, DateTime, ForeignKey,
     Index, Integer, Numeric, String, Text,
 )
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -54,14 +57,14 @@ class JournalEntry(Base):
         ForeignKey("account_master.journal_entries.id", ondelete="SET NULL"),
         nullable=True,
     )
-    created_by: Mapped[str] = mapped_column(
-        String(20),
-        ForeignKey("shared.users.user_id", ondelete="RESTRICT"),
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("accounts.users.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    approved_by: Mapped[str | None] = mapped_column(
-        String(20),
-        ForeignKey("shared.users.user_id", ondelete="SET NULL"),
+    approved_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("accounts.users.id", ondelete="SET NULL"),
         nullable=True,
     )
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -215,9 +218,9 @@ class JournalAttachment(Base):
     )
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     file_url: Mapped[str] = mapped_column(String(500), nullable=False)
-    uploaded_by: Mapped[str] = mapped_column(
-        String(20),
-        ForeignKey("shared.users.user_id", ondelete="RESTRICT"),
+    uploaded_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("accounts.users.id", ondelete="RESTRICT"),
         nullable=False,
     )
     created_at: Mapped[datetime] = mapped_column(
