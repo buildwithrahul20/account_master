@@ -46,7 +46,6 @@ async def get_employee(
     employee = await service.get_employee(db, employee_id)
     return success_response(employee.model_dump())
 
-
 @router.post("", response_model=ApiResponse, status_code=201)
 async def create_employee(
     payload: CreateEmployeeRequest,
