@@ -18,6 +18,7 @@ from app.shared.schemas import ApiErrorResponse, ErrorDetail
 
 from app.auth.router import router as auth_router
 from app.master.accounts.router import router as accounts_router
+from app.master.employees.router import router as employees_router
 from app.master.ledger.router import router as ledger_router
 
 app = FastAPI(
@@ -96,6 +97,9 @@ app.include_router(auth_router, prefix="/api/v1/account-master/auth", tags=["Aut
 
 # Chart of Accounts
 app.include_router(accounts_router, prefix="/api/v1/account-master/accounts", tags=["Chart of Accounts"])
+
+# Employees
+app.include_router(employees_router, prefix="/api/v1/account-master/employees", tags=["Employees"])
 
 # Fixed Asset Ledger
 app.include_router(ledger_router, prefix="/api/v1/account-master/ledger", tags=["Fixed Asset Ledger"])

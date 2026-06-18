@@ -53,6 +53,11 @@ class Employee(Base):
     )
     branch_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
+    # Auth / Region
+    username: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, unique=True)
+    password: Mapped[str] = mapped_column(String(255), nullable=False)
+    region: Mapped[str] = mapped_column(String(50), nullable=False)
+
     # Status
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(

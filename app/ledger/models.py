@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
-    CheckConstraint, DateTime, ForeignKey, Index, Integer,
+    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer,
     Numeric, String, UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -30,7 +30,7 @@ class SubLedger(Base):
     entity_id: Mapped[str] = mapped_column(String(50), nullable=False)
     gl_code: Mapped[str] = mapped_column(String(50), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
-    is_active: Mapped[bool] = mapped_column(Integer, nullable=False, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(IST)
     )
