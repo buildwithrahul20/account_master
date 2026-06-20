@@ -20,6 +20,60 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # ── map legacy placeholder codes to real user UUIDs before retyping ──────
+    op.execute(
+        sa.text(
+            """
+            UPDATE account_master.journal_entries
+            SET created_by = 'b4328b3e-33e3-4d2f-b946-b9ad7a0815d7'
+            WHERE created_by = 'AE0000001'
+            """
+        )
+    )
+    op.execute(
+        sa.text(
+            """
+            UPDATE account_master.journal_entries
+            SET approved_by = 'b4328b3e-33e3-4d2f-b946-b9ad7a0815d7'
+            WHERE approved_by = 'AE0000001'
+            """
+        )
+    )
+    op.execute(
+        sa.text(
+            """
+            UPDATE account_master.journal_entries
+            SET created_by = '21bf55d8-a951-4c8e-a6da-652b97526bee'
+            WHERE created_by = 'ADM0000001'
+            """
+        )
+    )
+    op.execute(
+        sa.text(
+            """
+            UPDATE account_master.journal_entries
+            SET approved_by = '21bf55d8-a951-4c8e-a6da-652b97526bee'
+            WHERE approved_by = 'ADM0000001'
+            """
+        )
+    )
+
+    # ── journal_entries: retype created_by/approved_by varchar→uuid ──────────
+    op.alter_column(
+        "journal_entries",
+        "created_by",
+        type_=postgresql.UUID(as_uuid=True),
+        postgresql_using="created_by::uuid",
+        schema="account_master",
+    )
+    op.alter_column(
+        "journal_entries",
+        "approved_by",
+        type_=postgresql.UUID(as_uuid=True),
+        postgresql_using="approved_by::uuid",
+        schema="account_master",
+    )
+
     # ── journal_attachments: retype uploaded_by varchar→uuid ─────────────────
     op.alter_column(
         "journal_attachments",
@@ -85,6 +139,21 @@ def downgrade() -> None:
         "journal_entries",
         schema="account_master",
         type_="foreignkey",
+    )
+
+    op.alter_column(
+        "journal_entries",
+        "approved_by",
+        type_=sa.String(100),
+        postgresql_using="approved_by::text",
+        schema="account_master",
+    )
+    op.alter_column(
+        "journal_entries",
+        "created_by",
+        type_=sa.String(100),
+        postgresql_using="created_by::text",
+        schema="account_master",
     )
 
     op.alter_column(

@@ -93,7 +93,7 @@ def upgrade() -> None:
                 ('EMP0000012', 'Anil',    'Gupta',     'anil.gupta@company.com',     '9810001007', 'Operations', 'VP Operations',       'FULL_TIME', '2021-01-01', 120000.00, TRUE, 'vp.ops@erp.local',    '{_PWD}', 'All'),
 
                 -- Level 5 — Account Executive (final approval + payment)
-                ('EMP0000013', 'Neha',    'Saxena',    'neha.saxena@company.com',    '9810001008', 'Accounts',   'Account Executive',   'FULL_TIME', '2021-06-01', 95000.00, TRUE,  'am@erp.local',        '{_PWD}', 'All'),
+                ('EMP0000013', 'Neha',    'Saxena',    'neha.saxena@company.com',    '9810001008', 'Accounts',   'Account Executive',   'FULL_TIME', '2021-06-01', 95000.00, TRUE,  'ae@erp.local',        '{_PWD}', 'All'),
 
                 -- Supporting roles
                 ('EMP0000014', 'Rohit',   'Desai',     'rohit.desai@company.com',    '9810001009', 'Operations', 'Branch Manager',      'FULL_TIME', '2023-01-01', 60000.00, TRUE,  'bm@erp.local',        '{_PWD}', 'West'),
