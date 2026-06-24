@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_role
+from app.auth.dependencies import get_current_user
 from app.auth.schemas import TokenPayload
 from app.database import get_db
 from app.shared.schemas import ApiResponse, success_response
@@ -15,7 +15,7 @@ router = APIRouter()
 @router.get("/summary", response_model=ApiResponse)
 async def get_account_summary(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Dashboard summary cards — counts by type and active/inactive split."""
     summary = await service.get_summary(db)
@@ -24,7 +24,7 @@ async def get_account_summary(
 
 @router.get("/types", response_model=ApiResponse)
 async def list_account_types(
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Supported account types: ROOT, GROUP, LEDGER (with descriptions and isPostable flag)."""
     types = service.get_account_types()
@@ -36,7 +36,7 @@ async def generate_next_code(
     parentCode: str = Query(..., description="Parent account gl_code (e.g., 'A', 'A1')"),
     type: str = Query(..., description="FOLDER, SUBFOLDER, SUB_SUBFOLDER or ACCOUNT", pattern="^(FOLDER|SUBFOLDER|SUB_SUBFOLDER|ACCOUNT)$"),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Preview the next GL code for a child of `parentCode`. Non-binding — final code is allocated atomically at create time."""
     preview = await service.preview_next_code(db, parent_code=parentCode, new_type=type)
@@ -63,7 +63,7 @@ async def list_accounts(
     sortBy: str = Query("code", pattern="^(code|name|type|createdAt|updatedAt)$"),
     sortOrder: str = Query("asc", pattern="^(asc|desc)$"),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """List/search/filter accounts.
 
@@ -99,7 +99,7 @@ async def list_accounts(
 async def create_account(
     payload: CreateAccountRequest,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Create a GROUP or LEDGER under an existing parent. GL code is auto-generated atomically."""
     account = await service.create_account(db, payload)
@@ -111,7 +111,7 @@ async def update_account(
     account_id: int,
     payload: UpdateAccountRequest,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Rename an account and/or move it to a new parent.
 
@@ -126,7 +126,7 @@ async def update_account(
 async def delete_account(
     account_id: int,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Delete an account and all its descendants.
 

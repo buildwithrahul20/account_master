@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_role
+from app.auth.dependencies import get_current_user
 from app.auth.schemas import TokenPayload
 from app.database import get_db
 from app.shared.schemas import ApiResponse, success_response
@@ -27,7 +27,7 @@ router = APIRouter()
 async def get_fixed_asset_details(
     entry_id: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_fixed_asset_details(db, entry_id=entry_id)
     return success_response(data.model_dump())
@@ -59,7 +59,7 @@ async def get_fixed_asset_summary(
         ),
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_fixed_asset_summary(
         db,
@@ -101,7 +101,7 @@ async def get_fixed_asset_entries(
     sortOrder: Literal["asc", "desc"] = Query("desc", description="Sort direction."),
     includeReversed: bool = Query(False, description="When true, reversed entries are included."),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_fixed_asset_entries(
         db,
@@ -138,7 +138,7 @@ async def validate_settlement(
     gl_code: str,
     creditAmount: Decimal = Query(..., gt=0, description="Proposed credit amount to validate."),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     await service.validate_settlement_credit(db, gl_code=gl_code, proposed_credit=creditAmount)
     return success_response({"valid": True, "message": "Settlement amount is within the outstanding advance balance."})
@@ -156,7 +156,7 @@ async def validate_settlement(
 async def get_employee_advance_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_employee_advance_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -184,7 +184,7 @@ async def get_employee_advance_entries(
         None, description="Filter by journal entry status: DRAFT | SUBMITTED | APPROVED | POSTED."
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_employee_advance_entries(
         db,
@@ -211,7 +211,7 @@ async def get_employee_advance_entries(
 async def get_employee_advance_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_employee_advance_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -228,7 +228,7 @@ async def get_employee_advance_footer(
 )
 async def get_reliever_expense_header(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_reliever_expense_header(db)
     return success_response(data.model_dump())
@@ -250,7 +250,7 @@ async def get_reliever_expense_entries(
     toDate: date | None = Query(None, description="Filter entries on or before this voucher date."),
     search: str | None = Query(None, description="Search by reliever name, replaced employee, voucher number, narration, site, or customer."),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_reliever_expense_entries(
         db,
@@ -274,7 +274,7 @@ async def get_reliever_expense_entries(
 )
 async def get_reliever_expense_footer(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_reliever_expense_footer(db)
     return success_response(data.model_dump())
@@ -295,7 +295,7 @@ async def get_reliever_expense_footer(
 async def get_bank_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_bank_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -321,7 +321,7 @@ async def get_bank_entries(
         None, description="Filter by ledger entry status: POSTED | RECONCILED."
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_bank_entries(
         db,
@@ -347,7 +347,7 @@ async def get_bank_entries(
 async def get_bank_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_bank_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -370,7 +370,7 @@ async def get_bank_footer(
 async def get_tds_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_tds_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -400,7 +400,7 @@ async def get_tds_entries(
         description="Filter by Indian FY quarter: 1=Apr-Jun, 2=Jul-Sep, 3=Oct-Dec, 4=Jan-Mar.",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_tds_entries(
         db,
@@ -427,7 +427,7 @@ async def get_tds_entries(
 async def get_tds_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_tds_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -454,7 +454,7 @@ async def validate_prepaid_amortization(
     creditAmount: Decimal = Query(..., gt=0, description="Proposed amortization credit amount to validate."),
     jvDate: date | None = Query(None, description="Optional JV date; triggers closed-period check."),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.validate_prepaid_amortization(
         db,
@@ -490,7 +490,7 @@ async def get_prepaid_entries(
         description="Filter by vendor sub-ledger ID (numeric string, e.g. '42').",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     # Validate and parse optional vendor ID
     vendor_id: int | None = None
@@ -543,7 +543,7 @@ async def get_prepaid_entries(
 async def get_prepaid_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_prepaid_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -566,7 +566,7 @@ async def get_prepaid_footer(
 async def get_sundry_debtor_header(
     client_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_sundry_debtor_header(db, client_code=client_code)
     return success_response(data.model_dump())
@@ -600,7 +600,7 @@ async def get_sundry_debtor_entries(
         description="Wildcard search across voucher number, narration, and ref no.",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_sundry_debtor_entries(
         db,
@@ -628,7 +628,7 @@ async def get_sundry_debtor_entries(
 async def get_sundry_debtor_footer(
     client_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_sundry_debtor_footer(db, client_code=client_code)
     return success_response(data.model_dump())
@@ -651,7 +651,7 @@ async def get_sundry_debtor_footer(
 async def get_gst_input_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_gst_input_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -685,7 +685,7 @@ async def get_gst_input_entries(
         description="Wildcard search across voucher number and counterparty name.",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_gst_input_entries(
         db,
@@ -713,7 +713,7 @@ async def get_gst_input_entries(
 async def get_gst_input_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_gst_input_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -737,7 +737,7 @@ async def get_gst_input_footer(
 async def get_conveyance_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_conveyance_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -771,7 +771,7 @@ async def get_conveyance_entries(
         description="Filter by status: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'.",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     if entryType is not None and entryType.lower() not in ("expense", "payment", "all"):
         raise HTTPException(
@@ -809,7 +809,7 @@ async def get_conveyance_entries(
 async def get_conveyance_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_conveyance_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -834,7 +834,7 @@ async def get_conveyance_footer(
 async def get_salary_liability_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_salary_liability_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -862,7 +862,7 @@ async def get_salary_liability_entries(
     toDate: date | None = Query(None, description="Filter entries on or before this date (YYYY-MM-DD)."),
     batchSearch: str | None = Query(None, description="Partial match on batch/payroll-run ID (e.g. 'BATCH-991')."),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_salary_liability_entries(
         db,
@@ -893,7 +893,7 @@ async def get_salary_liability_entries(
 async def get_tds_payable_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_tds_payable_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -918,7 +918,7 @@ async def get_tds_payable_entries(
         None, description="Freeform scan across vendor name, invoice number, and voucher number."
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_tds_payable_entries(
         db,
@@ -944,7 +944,7 @@ async def get_tds_payable_entries(
 async def get_tds_payable_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_tds_payable_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -965,7 +965,7 @@ async def get_tds_payable_footer(
 async def get_salary_liability_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_salary_liability_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -989,7 +989,7 @@ async def get_salary_liability_footer(
 async def get_employee_reliever_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_employee_reliever_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -1023,7 +1023,7 @@ async def get_employee_reliever_entries(
         description="Filter by status: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'.",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     if entryType is not None and entryType.lower() not in ("expense", "payment", "all"):
         raise HTTPException(
@@ -1061,7 +1061,7 @@ async def get_employee_reliever_entries(
 async def get_employee_reliever_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_employee_reliever_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -1084,7 +1084,7 @@ async def get_employee_reliever_footer(
 async def get_vendor_header(
     vendorCode: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_vendor_header(db, vendor_code=vendorCode)
     return success_response(data.model_dump())
@@ -1128,7 +1128,7 @@ async def get_vendor_entries(
         ),
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     if entryType is not None and entryType.lower() not in ("invoice", "payment"):
         raise HTTPException(
@@ -1181,7 +1181,7 @@ async def get_vendor_entries(
 async def get_vendor_footer(
     vendorCode: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_vendor_footer(db, vendor_code=vendorCode)
     return success_response(data.model_dump())
@@ -1204,7 +1204,7 @@ async def get_vendor_footer(
 async def get_statutory_gst_header(
     glCode: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_statutory_gst_header(db, gl_code=glCode)
     return success_response(data.model_dump())
@@ -1230,7 +1230,7 @@ async def get_statutory_gst_entries(
         None, description="Wildcard search across voucher number, narration, and invoice number."
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_statutory_gst_entries(
         db,
@@ -1255,7 +1255,7 @@ async def get_statutory_gst_entries(
 async def get_statutory_gst_footer(
     glCode: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_statutory_gst_footer(db, gl_code=glCode)
     return success_response(data.model_dump())
@@ -1281,7 +1281,7 @@ async def get_statutory_gst_footer(
 async def get_revenue_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_revenue_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -1314,7 +1314,7 @@ async def get_revenue_entries(
         description="Wildcard search across voucher number and customer name.",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_revenue_entries(
         db,
@@ -1343,7 +1343,7 @@ async def get_revenue_entries(
 async def get_revenue_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_revenue_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -1368,7 +1368,7 @@ async def get_revenue_footer(
 async def get_internal_expense_header(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_internal_expense_header(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -1400,7 +1400,7 @@ async def get_internal_expense_entries(
         description="Filter by cost center name (partial match).",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_internal_expense_entries(
         db,
@@ -1428,7 +1428,7 @@ async def get_internal_expense_entries(
 async def get_internal_expense_footer(
     gl_code: str,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_internal_expense_footer(db, gl_code=gl_code)
     return success_response(data.model_dump())
@@ -1451,7 +1451,7 @@ async def get_internal_expense_footer(
 )
 async def get_hk_materials_header(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_hk_materials_header(db)
     return success_response(data.model_dump())
@@ -1489,7 +1489,7 @@ async def get_hk_materials_entries(
         description="Filter by vendor name (partial match, case-insensitive).",
     ),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_hk_materials_entries(
         db,
@@ -1520,7 +1520,7 @@ async def get_hk_materials_entries(
 )
 async def get_salary_wages_header(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_salary_wages_header(db)
     return success_response(data.model_dump())
@@ -1547,7 +1547,7 @@ async def get_salary_wages_entries(
     startDate: date | None = Query(None, description="Include entries on or after this date (YYYY-MM-DD)."),
     endDate: date | None = Query(None, description="Include entries on or before this date (YYYY-MM-DD)."),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_salary_wages_entries(
         db,
@@ -1573,7 +1573,7 @@ async def get_salary_wages_entries(
 )
 async def get_salary_wages_footer(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     data = await service.get_salary_wages_footer(db)
     return success_response(data.model_dump())

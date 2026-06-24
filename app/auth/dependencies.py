@@ -27,6 +27,12 @@ async def get_current_user(
             sub=payload["sub"],
             email=payload.get("email"),
             roles=payload.get("roles", []),
+            employee_id=payload.get("employee_id"),
+            name=payload.get("name"),
+            designation=payload.get("designation"),
+            department=payload.get("department"),
+            cost_center_id=payload.get("cost_center_id"),
+            region=payload.get("region"),
         )
     except (JWTError, KeyError):
         raise HTTPException(

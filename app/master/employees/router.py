@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_role
+from app.auth.dependencies import get_current_user
 from app.auth.schemas import TokenPayload
 from app.database import get_db
 from app.shared.schemas import ApiResponse, success_response
@@ -21,7 +21,7 @@ async def list_employees(
     employmentType: str | None = Query(None, pattern="^(FULL_TIME|PART_TIME|CONTRACT|INTERN)$"),
     includeInactive: bool = Query(False),
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:admin", "org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """List employees with optional search, department, and employment type filters."""
     result = await service.list_employees(
@@ -40,7 +40,7 @@ async def list_employees(
 async def get_employee(
     employee_id: int,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:admin", "org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Fetch a single employee by ID."""
     employee = await service.get_employee(db, employee_id)
@@ -50,7 +50,7 @@ async def get_employee(
 async def create_employee(
     payload: CreateEmployeeRequest,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:admin", "org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Create a new employee. employee_code is auto-generated in EMP0000001 format."""
     employee = await service.create_employee(db, payload)
@@ -62,7 +62,7 @@ async def update_employee(
     employee_id: int,
     payload: UpdateEmployeeRequest,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:admin", "org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Update an employee. Only provided fields are changed."""
     employee = await service.update_employee(db, employee_id, payload)
@@ -72,7 +72,7 @@ async def update_employee(
 @router.delete("", response_model=ApiResponse)
 async def delete_all_employees(
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:admin")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Delete ALL employees from shared.employees. Restricted to org:admin."""
     result = await service.delete_all_employees(db)
@@ -83,7 +83,7 @@ async def delete_all_employees(
 async def delete_employee(
     employee_id: int,
     db: AsyncSession = Depends(get_db),
-    _user: TokenPayload = Depends(require_role("org:admin", "org:ae")),
+    _user: TokenPayload = Depends(get_current_user),
 ):
     """Delete a single employee by ID."""
     result = await service.delete_employee(db, employee_id)
