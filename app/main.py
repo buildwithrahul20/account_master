@@ -16,6 +16,9 @@ from app.config import settings
 from app.logging.middleware import RequestLoggingMiddleware
 from app.shared.schemas import ApiErrorResponse, ErrorDetail
 
+from fastapi import Depends
+
+from app.auth.dependencies import require_account_manager
 from app.auth.router import router as auth_router
 from app.master.accounts.router import router as accounts_router
 from app.master.employees.router import router as employees_router
@@ -95,14 +98,16 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 # Auth
 app.include_router(auth_router, prefix="/api/v1/account-master/auth", tags=["Auth"])
 
+_auth_dep = [Depends(require_account_manager)]
+
 # Chart of Accounts
-app.include_router(accounts_router, prefix="/api/v1/account-master/accounts", tags=["Chart of Accounts"])
+app.include_router(accounts_router, prefix="/api/v1/account-master/accounts", tags=["Chart of Accounts"], dependencies=_auth_dep)
 
 # Employees
-app.include_router(employees_router, prefix="/api/v1/account-master/employees", tags=["Employees"])
+app.include_router(employees_router, prefix="/api/v1/account-master/employees", tags=["Employees"], dependencies=_auth_dep)
 
 # Fixed Asset Ledger
-app.include_router(ledger_router, prefix="/api/v1/account-master/ledger", tags=["Fixed Asset Ledger"])
+app.include_router(ledger_router, prefix="/api/v1/account-master/ledger", tags=["Fixed Asset Ledger"], dependencies=_auth_dep)
 
 # Future routers (Phase 2+):
 # app.include_router(banks_router,    prefix="/api/account-master/banks",    tags=["Banks"])

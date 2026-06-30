@@ -2,6 +2,7 @@ import math
 
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ledger.models import SubLedger
@@ -128,50 +129,62 @@ async def get_employee(db: AsyncSession, employee_id: int) -> EmployeeResponse:
 
 
 async def create_employee(db: AsyncSession, payload: CreateEmployeeRequest) -> EmployeeResponse:
-    employee_code = await _next_employee_code(db)
     account_id = await _get_employee_advance_account_id(db)
+    hashed_password = hash_password(payload.password)
 
-    employee = Employee(
-        employee_code=employee_code,
-        first_name=payload.first_name,
-        last_name=payload.last_name,
-        email=payload.email,
-        phone=payload.phone,
-        profile_photo_url=payload.profile_photo_url,
-        department=payload.department,
-        designation=payload.designation,
-        employment_type=payload.employment_type,
-        joining_date=payload.joining_date,
-        exit_date=payload.exit_date,
-        basic_salary=payload.basic_salary,
-        bank_account_no=payload.bank_account_no,
-        bank_name=payload.bank_name,
-        ifsc_code=payload.ifsc_code,
-        cost_center_id=payload.cost_center_id,
-        site_id=payload.site_id,
-        branch_id=payload.branch_id,
-        username=payload.email,
-        password=hash_password(payload.password),
-        region=payload.region,
-        is_active=payload.is_active,
-    )
+    for _ in range(5):
+        employee_code = await _next_employee_code(db)
 
-    db.add(employee)
-    await db.flush()  # get employee.id before committing
+        employee = Employee(
+            employee_code=employee_code,
+            first_name=payload.first_name,
+            last_name=payload.last_name,
+            email=payload.email,
+            phone=payload.phone,
+            profile_photo_url=payload.profile_photo_url,
+            department=payload.department,
+            designation=payload.designation,
+            employment_type=payload.employment_type,
+            joining_date=payload.joining_date,
+            exit_date=payload.exit_date,
+            basic_salary=payload.basic_salary,
+            bank_account_no=payload.bank_account_no,
+            bank_name=payload.bank_name,
+            ifsc_code=payload.ifsc_code,
+            cost_center_id=payload.cost_center_id,
+            site_id=payload.site_id,
+            branch_id=payload.branch_id,
+            username=payload.email,
+            password=hashed_password,
+            region=payload.region,
+            is_active=payload.is_active,
+        )
 
-    sub_ledger = SubLedger(
-        account_id=account_id,
-        entity_type="EMPLOYEE",
-        entity_id=str(employee.id),
-        gl_code=f"A3001001001-EMP-{employee.id:03d}",
-        name=f"Employee Advance - {employee.first_name} {employee.last_name}",
-        is_active=True,
-    )
-    db.add(sub_ledger)
+        db.add(employee)
 
-    await db.commit()
-    await db.refresh(employee)
-    return _to_response(employee)
+        try:
+            await db.flush()  # get employee.id; raises on duplicate employee_code
+        except IntegrityError as exc:
+            await db.rollback()
+            if "uq_employees_employee_code" in str(exc):
+                continue  # code was taken between our MAX read and this insert — retry
+            raise
+
+        sub_ledger = SubLedger(
+            account_id=account_id,
+            entity_type="EMPLOYEE",
+            entity_id=str(employee.id),
+            gl_code=f"A3001001001-EMP-{employee.id:03d}",
+            name=f"Employee Advance - {employee.first_name} {employee.last_name}",
+            is_active=True,
+        )
+        db.add(sub_ledger)
+
+        await db.commit()
+        await db.refresh(employee)
+        return _to_response(employee)
+
+    raise HTTPException(status_code=409, detail="Could not generate a unique employee code. Please try again.")
 
 
 async def update_employee(
@@ -185,6 +198,8 @@ async def update_employee(
     updates = payload.model_dump(exclude_unset=True)
     if "password" in updates and updates["password"]:
         updates["password"] = hash_password(updates["password"])
+    if "email" in updates:
+        updates["username"] = updates["email"]
     for field, value in updates.items():
         setattr(emp, field, value)
 

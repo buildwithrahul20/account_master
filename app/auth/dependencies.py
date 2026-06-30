@@ -41,6 +41,36 @@ async def get_current_user(
         )
 
 
+async def require_account_manager(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+) -> TokenPayload:
+    """Reject any token that was not issued by this service for an Account Manager."""
+    token = credentials.credentials
+    try:
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+    except JWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+
+    designation: str | None = payload.get("designation")
+    if not (designation and designation.strip().lower().replace("_", " ") == "account manager"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access restricted to Account Managers only",
+        )
+
+    return TokenPayload(
+        sub=payload["sub"],
+        email=payload.get("email"),
+        roles=payload.get("roles", []),
+        employee_id=payload.get("employee_id"),
+        name=payload.get("name"),
+        designation=designation,
+        department=payload.get("department"),
+        cost_center_id=payload.get("cost_center_id"),
+        region=payload.get("region"),
+    )
+
+
 def require_role(*allowed_roles: str):
     """Authorize the request if the user holds any of `allowed_roles`,
     or `org:admin` (system-wide wildcard).
