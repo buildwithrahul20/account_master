@@ -61,6 +61,7 @@ async def login(request: LoginRequest, db: AsyncSession = Depends(get_db)):
         "roles": roles,
         "employee_id": emp.id,
         "name": f"{emp.first_name} {emp.last_name}",
+        "role": emp.designation.strip().upper().replace(" ", "_") if emp.designation else None,
         "designation": emp.designation,
         "department": emp.department,
         "cost_center_id": emp.cost_center_id,

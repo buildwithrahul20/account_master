@@ -23,6 +23,7 @@ class TokenPayload(BaseModel):
     roles: list[str] = []           # e.g., ["org:admin", "accounts:manager"]
     employee_id: int | None = None
     name: str | None = None
+    role: str | None = None         # e.g., "ACCOUNT_MANAGER"
     designation: str | None = None
     department: str | None = None
     cost_center_id: int | None = None
