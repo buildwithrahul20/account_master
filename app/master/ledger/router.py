@@ -125,6 +125,40 @@ async def get_fixed_asset_entries(
 # Employee Advance Ledger
 # ──────────────────────────────────────────────────────────────────────────────
 @router.get(
+    "/employee-advances",
+    response_model=ApiResponse,
+    summary="Employee Advance Ledger List",
+    description=(
+        "Returns a paginated list of employee advance sub-ledgers with their "
+        "closing balance, for browsing/searching before drilling into a single "
+        "employee's header/entries/footer via glCode."
+    ),
+)
+async def list_employee_advances(
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    search: str | None = Query(None, description="Search by employee name, code, or GL code."),
+    department: str | None = Query(None),
+    includeInactive: bool = Query(False),
+    sortBy: Literal["employeeName", "glCode", "balance"] = Query("employeeName"),
+    sortOrder: Literal["asc", "desc"] = Query("asc"),
+    db: AsyncSession = Depends(get_db),
+    _user: TokenPayload = Depends(get_current_user),
+):
+    data = await service.list_employee_advances(
+        db,
+        page=page,
+        limit=limit,
+        search=search,
+        department=department,
+        include_inactive=includeInactive,
+        sort_by=sortBy,
+        sort_order=sortOrder,
+    )
+    return success_response(data.model_dump())
+
+
+@router.get(
     "/employee-advances/{gl_code}/validate-settlement",
     response_model=ApiResponse,
     summary="Pre-check: Settlement Credit vs Outstanding Balance",

@@ -1,10 +1,16 @@
+from typing import cast
+
 from fastapi import HTTPException, status
-from sqlalchemy import select, func, text, update
+from sqlalchemy import select, func, text, update, case
 from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.journal.models import JournalEntry, LedgerEntry
+from app.ledger.models import SubLedger
 from app.master.accounts.models import Account
 from app.master.accounts.schemas import (
+    AccountType,
+    Nature,
     AccountSummaryResponse,
     AccountListItem,
     AccountListResponse,
@@ -58,6 +64,25 @@ async def _fetch_balances(db: AsyncSession, account_ids: list[int]) -> dict[int,
     return {row[0]: int(row[1]) for row in rows}
 
 
+async def _fetch_sub_ledger_balances(db: AsyncSession, sub_ledger_ids: list[int]) -> dict[int, int]:
+    """Return net balance (DR − CR) for each sub-ledger from its posted ledger entries."""
+    if not sub_ledger_ids:
+        return {}
+    rows = (
+        await db.execute(
+            select(
+                LedgerEntry.sub_ledger_id,
+                func.sum(
+                    case((LedgerEntry.entry_type == "DR", LedgerEntry.amount), else_=-LedgerEntry.amount)
+                ),
+            )
+            .where(LedgerEntry.sub_ledger_id.in_(sub_ledger_ids))
+            .group_by(LedgerEntry.sub_ledger_id)
+        )
+    ).all()
+    return {row[0]: int(row[1]) for row in rows}
+
+
 def _suffix_len(parent_type: str) -> int:
     return 1 if parent_type == "ROOT" else 3
 
@@ -94,6 +119,8 @@ async def get_summary(db: AsyncSession) -> AccountSummaryResponse:
         else:
             inactive += n
 
+    total_entries = (await db.scalar(select(func.count()).select_from(JournalEntry))) or 0
+
     return AccountSummaryResponse(
         totalAccounts=active + inactive,
         rootAccounts=counts["ROOT"],
@@ -103,7 +130,7 @@ async def get_summary(db: AsyncSession) -> AccountSummaryResponse:
         leafAccounts=counts["ACCOUNT"],
         activeAccounts=active,
         inactiveAccounts=inactive,
-        totalEntries = 0
+        totalEntries=total_entries,
     )
 
 
@@ -127,6 +154,29 @@ async def list_accounts(
     if limit < 1 or limit > 200:
         limit = 50
 
+    parent_row: Account | None = None
+    
+    # print("!!!! LIST_ACCOUNTS CALLED !!!!", flush=True)
+    if parent_code:
+        parent_row = (
+            await db.execute(select(Account).where(Account.gl_code == parent_code))
+        ).scalar_one_or_none()
+        if parent_row is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={"message": "Parent account not found", "parentCode": parent_code},
+            )
+
+    # A node's transactional children can live in either the accounts table
+    # (sub-folders/leaf accounts) or sub_ledgers (employees/vendors/clients) —
+    # some group nodes hold sub_ledgers directly with no intermediate leaf
+    # Account row. Skipped when filtering by account type, since sub-ledgers
+    # have no account_type to filter on.
+    # include_sub_ledgers = parent_row is not None and type_filter is None
+    include_sub_ledgers = parent_row is not None and not type_filter
+    
+    # print(f"DEBUG: parent_row={parent_row}, type_filter={type_filter!r}, include_sub_ledgers={include_sub_ledgers}")
+
     Parent = aliased(Account)
     base_q = select(Account, Parent.gl_code.label("parent_gl_code")).outerjoin(
         Parent, Account.parent_id == Parent.id
@@ -135,19 +185,10 @@ async def list_accounts(
     if not include_inactive:
         base_q = base_q.where(Account.is_active.is_(True))
 
-    if parent_code is not None:
-        if parent_code == "":
-            base_q = base_q.where(Account.parent_id.is_(None))
-        else:
-            parent_row = (
-                await db.execute(select(Account).where(Account.gl_code == parent_code))
-            ).scalar_one_or_none()
-            if parent_row is None:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail={"message": "Parent account not found", "parentCode": parent_code},
-                )
-            base_q = base_q.where(Account.parent_id == parent_row.id)
+    if parent_row is not None:
+        base_q = base_q.where(Account.parent_id == parent_row.id)
+    elif parent_code == "":
+        base_q = base_q.where(Account.parent_id.is_(None))
 
     if type_filter:
         base_q = base_q.where(Account.account_type == type_filter)
@@ -158,57 +199,194 @@ async def list_accounts(
             Account.gl_code.ilike(like) | Account.name.ilike(like)
         )
 
-    sort_col_map = {
-        "code": Account.gl_code,
-        "name": Account.name,
-        "type": Account.account_type,
-        "createdAt": Account.created_at,
-        "updatedAt": Account.updated_at,
-    }
-    sort_col = sort_col_map.get(sort_by, Account.gl_code)
-    if sort_order.lower() == "desc":
-        base_q = base_q.order_by(sort_col.desc())
-    else:
-        base_q = base_q.order_by(sort_col.asc())
+    if not include_sub_ledgers:
+        sort_col_map = {
+            "code": Account.gl_code,
+            "name": Account.name,
+            "type": Account.account_type,
+            "createdAt": Account.created_at,
+            "updatedAt": Account.updated_at,
+        }
+        sort_col = sort_col_map.get(sort_by, Account.gl_code)
+        base_q = base_q.order_by(sort_col.desc() if sort_order.lower() == "desc" else sort_col.asc())
 
-    total = (
-        await db.scalar(select(func.count()).select_from(base_q.subquery()))
-    ) or 0
+        total = (
+            await db.scalar(select(func.count()).select_from(base_q.subquery()))
+        ) or 0
 
+        offset = (page - 1) * limit
+        rows = (await db.execute(base_q.offset(offset).limit(limit))).all()
+
+        page_ids = [r.Account.id for r in rows]
+        children_set: set[int] = set()
+        if page_ids:
+            child_rows = (
+                await db.execute(
+                    select(Account.parent_id)
+                    .where(Account.parent_id.in_(page_ids))
+                    .distinct()
+                )
+            ).all()
+            children_set = {row[0] for row in child_rows if row[0] is not None}
+
+        sub_ledger_counts: dict[int, int] = {}
+        if page_ids:
+            sub_ledger_rows = (
+                await db.execute(
+                    select(SubLedger.account_id, func.count())
+                    .where(SubLedger.account_id.in_(page_ids))
+                    .group_by(SubLedger.account_id)
+                )
+            ).all()
+            sub_ledger_counts = {row[0]: row[1] for row in sub_ledger_rows}
+
+        balances = await _fetch_balances(db, page_ids)
+
+        items = [
+            AccountListItem(
+                id=r.Account.id,
+                code=r.Account.gl_code,
+                name=r.Account.name,
+                type=r.Account.account_type,
+                parentCode=r.parent_gl_code,
+                nature=r.Account.nature,
+                isLeaf=r.Account.is_leaf,
+                isActive=r.Account.is_active,
+                hasChildren=r.Account.id in children_set,
+                hasSubLedgers=r.Account.id in sub_ledger_counts,
+                subLedgerCount=sub_ledger_counts.get(r.Account.id, 0),
+                balance=balances.get(r.Account.id, 0),
+                createdAt=r.Account.created_at,
+                updatedAt=r.Account.updated_at,
+            )
+            for r in rows
+        ]
+
+        total_pages = (total + limit - 1) // limit if total else 1
+        return AccountListResponse(
+            items=items,
+            currentPage=page,
+            totalPages=total_pages,
+            totalItems=total,
+            limit=limit,
+            hasNextPage=page < total_pages,
+            hasPreviousPage=page > 1,
+        )
+
+    # ── Combined branch: merge Account children with SubLedger children ────────
+    # Fetch every matching row from both sources (unpaginated), merge into a
+    # single sorted list, then paginate in Python. Bounded by one parent's
+    # direct children, which is small even for accounts with many sub-ledgers.
+    assert parent_row is not None  # implied by include_sub_ledgers
+    account_rows = (await db.execute(base_q)).all()
+
+    sub_q = select(SubLedger).where(SubLedger.account_id == parent_row.id)
+    if not include_inactive:
+        sub_q = sub_q.where(SubLedger.is_active.is_(True))
+    if search:
+        like = f"%{search}%"
+        sub_q = sub_q.where(SubLedger.gl_code.ilike(like) | SubLedger.name.ilike(like))
+    sub_ledgers = (await db.execute(sub_q)).scalars().all()
+
+    def _sort_value(obj: Account | SubLedger):
+        if isinstance(obj, Account):
+            return {
+                "code": obj.gl_code,
+                "name": obj.name.lower(),
+                "type": obj.account_type,
+                "createdAt": obj.created_at,
+                "updatedAt": obj.updated_at,
+            }.get(sort_by, obj.gl_code)
+        return {
+            "code": obj.gl_code,
+            "name": obj.name.lower(),
+            "type": obj.gl_code,
+            "createdAt": obj.created_at,
+            "updatedAt": obj.created_at,
+        }.get(sort_by, obj.gl_code)
+
+    combined: list[tuple[Account | SubLedger, str | None]] = [
+        (r.Account, r.parent_gl_code) for r in account_rows
+    ] + [(sl, parent_row.gl_code) for sl in sub_ledgers]
+
+    combined.sort(key=lambda e: _sort_value(e[0]), reverse=(sort_order.lower() == "desc"))
+
+    total = len(combined)
     offset = (page - 1) * limit
-    rows = (await db.execute(base_q.offset(offset).limit(limit))).all()
+    page_slice = combined[offset: offset + limit]
 
-    page_ids = [r.Account.id for r in rows]
-    children_set: set[int] = set()
-    if page_ids:
+    page_account_ids = [obj.id for obj, _ in page_slice if isinstance(obj, Account)]
+    page_sub_ledger_ids = [obj.id for obj, _ in page_slice if isinstance(obj, SubLedger)]
+
+    children_set = set()
+    if page_account_ids:
         child_rows = (
             await db.execute(
                 select(Account.parent_id)
-                .where(Account.parent_id.in_(page_ids))
+                .where(Account.parent_id.in_(page_account_ids))
                 .distinct()
             )
         ).all()
         children_set = {row[0] for row in child_rows if row[0] is not None}
 
-    balances = await _fetch_balances(db, page_ids)
+    sub_ledger_counts: dict[int, int] = {}
+    if page_account_ids:
+        sub_ledger_count_rows = (
+            await db.execute(
+                select(SubLedger.account_id, func.count())
+                .where(SubLedger.account_id.in_(page_account_ids))
+                .group_by(SubLedger.account_id)
+            )
+        ).all()
+        sub_ledger_counts = {row[0]: row[1] for row in sub_ledger_count_rows}
 
-    items = [
-        AccountListItem(
-            id=r.Account.id,
-            code=r.Account.gl_code,
-            name=r.Account.name,
-            type=r.Account.account_type,
-            parentCode=r.parent_gl_code,
-            nature=r.Account.nature,
-            isLeaf=r.Account.is_leaf,
-            isActive=r.Account.is_active,
-            hasChildren=r.Account.id in children_set,
-            balance=balances.get(r.Account.id, 0),
-            createdAt=r.Account.created_at,
-            updatedAt=r.Account.updated_at,
-        )
-        for r in rows
-    ]
+    account_balances = await _fetch_balances(db, page_account_ids)
+    sub_ledger_balances = await _fetch_sub_ledger_balances(db, page_sub_ledger_ids)
+
+    items: list[AccountListItem] = []
+    for obj, parent_gl in page_slice:
+        if isinstance(obj, Account):
+            items.append(
+                AccountListItem(
+                    id=obj.id,
+                    code=obj.gl_code,
+                    name=obj.name,
+                    type=cast(AccountType, obj.account_type),
+                    parentCode=parent_gl,
+                    nature=cast(Nature, obj.nature),
+                    isLeaf=obj.is_leaf,
+                    isActive=obj.is_active,
+                    hasChildren=obj.id in children_set,
+                    hasSubLedgers=obj.id in sub_ledger_counts,
+                    subLedgerCount=sub_ledger_counts.get(obj.id, 0),
+                    isSubLedger=False,
+                    entityType=None,
+                    balance=account_balances.get(obj.id, 0),
+                    createdAt=obj.created_at,
+                    updatedAt=obj.updated_at,
+                )
+            )
+        else:
+            items.append(
+                AccountListItem(
+                    id=obj.id,
+                    code=obj.gl_code,
+                    name=obj.name,
+                    type="ACCOUNT",
+                    parentCode=parent_gl,
+                    nature=cast(Nature, parent_row.nature),
+                    isLeaf=True,
+                    isActive=obj.is_active,
+                    hasChildren=False,
+                    hasSubLedgers=False,
+                    subLedgerCount=0,
+                    isSubLedger=True,
+                    entityType=obj.entity_type,
+                    balance=sub_ledger_balances.get(obj.id, 0),
+                    createdAt=obj.created_at,
+                    updatedAt=obj.created_at,
+                )
+            )
 
     total_pages = (total + limit - 1) // limit if total else 1
     return AccountListResponse(
@@ -302,7 +480,7 @@ async def preview_next_code(
     return GenerateCodeResponse(
         proposedCode=proposed,
         parentCode=parent_code,
-        type=new_type,
+        type=new_type, # type: ignore
         suffixLength=slen,
         message="Preview only — final code is allocated at create time.",
     )
@@ -388,9 +566,9 @@ async def create_account(
         id=account.id,
         code=account.gl_code,
         name=account.name,
-        type=account.account_type,
+        type=account.account_type, # type: ignore
         parentCode=parent.gl_code,
-        nature=account.nature,
+        nature=account.nature, # type: ignore
         isLeaf=account.is_leaf,
         isActive=account.is_active,
         createdAt=account.created_at,
@@ -613,7 +791,7 @@ async def update_account(
         id=account.id,
         code=account.gl_code,
         name=account.name,
-        type=account.account_type,
+        type=account.account_type, # type: ignore
         parentCode=parent_gl_code,
         updatedAt=account.updated_at,
     )

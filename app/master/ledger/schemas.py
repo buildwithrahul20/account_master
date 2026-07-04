@@ -193,6 +193,24 @@ class EmployeeFooterData(BaseModel):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# GET /employee-advances — Employee Advance Ledger List
+# ──────────────────────────────────────────────────────────────────────────────
+class EmployeeLedgerListItem(BaseModel):
+    glCode: str
+    employeeId: str
+    employeeName: str
+    department: str | None
+    closingBalance: Decimal = Field(..., decimal_places=2)
+    closingBalanceType: str  # DR | CR
+    isActive: bool
+
+
+class EmployeeLedgerListData(BaseModel):
+    items: list[EmployeeLedgerListItem]
+    pagination: PaginationMeta
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Bank Ledger — Header
 # ──────────────────────────────────────────────────────────────────────────────
 class BankHeaderData(BaseModel):

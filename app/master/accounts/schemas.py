@@ -34,6 +34,10 @@ class AccountListItem(BaseModel):
     isLeaf: bool
     isActive: bool
     hasChildren: bool
+    hasSubLedgers: bool
+    subLedgerCount: int
+    isSubLedger: bool = False   # True when this row is a SubLedger (employee/vendor/client), not an Account
+    entityType: str | None = None  # EMPLOYEE | CLIENT | VENDOR — set only when isSubLedger
     balance: int
     createdAt: datetime
     updatedAt: datetime

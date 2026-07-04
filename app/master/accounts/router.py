@@ -65,12 +65,15 @@ async def list_accounts(
     db: AsyncSession = Depends(get_db),
     _user: TokenPayload = Depends(get_current_user),
 ):
+    
+    print("list account::", targetType, isPostable, search, parentCode, type, includeInactive, sortBy, sortOrder)
     """List/search/filter accounts.
 
     - With `targetType`: returns eligible parent accounts for creating a new account of that type.
     - Without `targetType`: standard paginated list with search/filter/sort.
       For lazy-load tree pass `parentCode=""` for roots, then drill in by code.
     """
+    # print("list account::", targetType, isPostable, search, parentCode, type, includeInactive, sortBy, sortOrder)
     if targetType is not None:
         response = await service.list_eligible_parents(
             db,

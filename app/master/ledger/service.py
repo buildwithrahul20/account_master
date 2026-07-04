@@ -4,7 +4,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import Date, and_, case, cast, func, or_, select
+from sqlalchemy import Date, Integer, and_, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from sqlalchemy.orm import aliased
@@ -38,6 +38,8 @@ from app.master.ledger.schemas import (
     EmployeeEntriesData,
     EmployeeFooterData,
     EmployeeHeaderData,
+    EmployeeLedgerListData,
+    EmployeeLedgerListItem,
     EmployeeOpeningBalance,
     FinancialRules,
     FixedAssetDetailsData,
@@ -912,6 +914,134 @@ async def get_employee_advance_footer(
         totalCredit=total_credit,
         closingBalance=closing_balance,
         closingBalanceType=closing_type,
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# GET /employee-advances — Employee Advance Ledger List
+# ──────────────────────────────────────────────────────────────────────────────
+async def list_employee_advances(
+    db: AsyncSession,
+    *,
+    page: int,
+    limit: int,
+    search: str | None,
+    department: str | None,
+    include_inactive: bool,
+    sort_by: str,   # employeeName | glCode | balance
+    sort_order: str,  # asc | desc
+) -> EmployeeLedgerListData:
+    EmployeeEntity = aliased(Employee)
+
+    fy = (
+        await db.execute(select(FinancialYear).where(FinancialYear.is_active.is_(True)))
+    ).scalar_one_or_none()
+    fy_id = fy.id if fy else -1
+
+    debit_credit_sq = (
+        select(
+            LedgerEntry.sub_ledger_id.label("sub_ledger_id"),
+            func.coalesce(
+                func.sum(case((LedgerEntry.entry_type == "DR", LedgerEntry.amount), else_=Decimal("0"))),
+                Decimal("0"),
+            ).label("total_debit"),
+            func.coalesce(
+                func.sum(case((LedgerEntry.entry_type == "CR", LedgerEntry.amount), else_=Decimal("0"))),
+                Decimal("0"),
+            ).label("total_credit"),
+        )
+        .group_by(LedgerEntry.sub_ledger_id)
+        .subquery()
+    )
+
+    ob_sq = (
+        select(
+            AccountOpeningBalance.sub_ledger_id.label("sub_ledger_id"),
+            AccountOpeningBalance.opening_balance.label("opening_balance"),
+            AccountOpeningBalance.balance_type.label("balance_type"),
+        )
+        .where(AccountOpeningBalance.financial_year_id == fy_id)
+        .subquery()
+    )
+
+    ob_signed = case(
+        (ob_sq.c.balance_type == "CR", -ob_sq.c.opening_balance),
+        else_=func.coalesce(ob_sq.c.opening_balance, Decimal("0")),
+    )
+    net_balance = ob_signed + func.coalesce(debit_credit_sq.c.total_debit, Decimal("0")) - func.coalesce(
+        debit_credit_sq.c.total_credit, Decimal("0")
+    )
+    employee_name = case(
+        (EmployeeEntity.id.is_not(None), func.concat(EmployeeEntity.first_name, " ", EmployeeEntity.last_name)),
+        else_=SubLedger.name,
+    )
+
+    query = (
+        select(
+            SubLedger.gl_code.label("gl_code"),
+            SubLedger.name.label("sub_ledger_name"),
+            SubLedger.entity_id.label("entity_id"),
+            SubLedger.is_active.label("is_active"),
+            EmployeeEntity.employee_code.label("employee_code"),
+            EmployeeEntity.department.label("department"),
+            employee_name.label("employee_name"),
+            net_balance.label("net_balance"),
+        )
+        .select_from(SubLedger)
+        .outerjoin(EmployeeEntity, cast(SubLedger.entity_id, Integer) == EmployeeEntity.id)
+        .outerjoin(debit_credit_sq, debit_credit_sq.c.sub_ledger_id == SubLedger.id)
+        .outerjoin(ob_sq, ob_sq.c.sub_ledger_id == SubLedger.id)
+        .where(SubLedger.entity_type == "EMPLOYEE")
+    )
+
+    if not include_inactive:
+        query = query.where(SubLedger.is_active.is_(True))
+
+    if search:
+        pattern = f"%{search}%"
+        query = query.where(
+            or_(
+                SubLedger.gl_code.ilike(pattern),
+                SubLedger.name.ilike(pattern),
+                EmployeeEntity.first_name.ilike(pattern),
+                EmployeeEntity.last_name.ilike(pattern),
+                EmployeeEntity.employee_code.ilike(pattern),
+            )
+        )
+
+    if department:
+        query = query.where(EmployeeEntity.department == department)
+
+    total: int = await db.scalar(select(func.count()).select_from(query.subquery())) or 0
+
+    sort_columns = {
+        "employeeName": employee_name,
+        "glCode": SubLedger.gl_code,
+        "balance": net_balance,
+    }
+    order_col = sort_columns.get(sort_by, employee_name)
+    query = query.order_by(order_col.desc() if sort_order == "desc" else order_col.asc())
+
+    rows = (await db.execute(query.offset((page - 1) * limit).limit(limit))).all()
+
+    items = []
+    for row in rows:
+        net = row.net_balance or Decimal("0")
+        items.append(
+            EmployeeLedgerListItem(
+                glCode=row.gl_code,
+                employeeId=row.employee_code or row.entity_id,
+                employeeName=row.employee_name,
+                department=row.department,
+                closingBalance=abs(net),
+                closingBalanceType="DR" if net >= 0 else "CR",
+                isActive=row.is_active,
+            )
+        )
+
+    return EmployeeLedgerListData(
+        items=items,
+        pagination=PaginationMeta.build(page=page, limit=limit, total=total),
     )
 
 
