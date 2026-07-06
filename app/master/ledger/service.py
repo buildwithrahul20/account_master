@@ -5407,6 +5407,8 @@ async def get_internal_expense_entries(
             Employee.employee_code,
             Employee.first_name,
             Employee.last_name,
+            Employee.email,
+            Employee.phone,
             CustomerSL.name.label("customer"),
             Site.name.label("site"),
             CostCenter.name.label("cost_center"),
@@ -5416,7 +5418,10 @@ async def get_internal_expense_entries(
         .outerjoin(EmployeeSL, LedgerEntry.sub_ledger_id == EmployeeSL.id)
         .outerjoin(
             Employee,
-            and_(EmployeeSL.entity_type == "EMPLOYEE", EmployeeSL.entity_id == Employee.id),
+            and_(
+                EmployeeSL.entity_type == "EMPLOYEE",
+                cast(EmployeeSL.entity_id, Integer) == Employee.id,
+            ),
         )
         .outerjoin(CustomerSL, JournalEntry.customer_id == CustomerSL.id)
         .outerjoin(Site, JournalEntry.site_id == Site.id)
@@ -5471,7 +5476,13 @@ async def get_internal_expense_entries(
                 else (row.employee_sl_name or "-")
             )
             emp_id = row.employee_code or row.employee_gl_code
-            employee_obj = InternalExpenseEmployee(name=emp_name, id=emp_id)
+            employee_obj = InternalExpenseEmployee(
+                name=emp_name,
+                id=emp_id,
+                glCode=row.employee_gl_code,
+                email=row.email,
+                phone=row.phone,
+            )
 
         if row.journal_status == "POSTED":
             display_status = "posted"
@@ -5918,7 +5929,10 @@ async def get_salary_wages_entries(
         .outerjoin(EmployeeSL, LedgerEntry.sub_ledger_id == EmployeeSL.id)
         .outerjoin(
             Employee,
-            and_(EmployeeSL.entity_type == "EMPLOYEE", EmployeeSL.entity_id == Employee.id),
+            and_(
+                EmployeeSL.entity_type == "EMPLOYEE",
+                cast(EmployeeSL.entity_id, Integer) == Employee.id,
+            ),
         )
         .outerjoin(CustomerSL, JournalEntry.customer_id == CustomerSL.id)
         .outerjoin(Site, JournalEntry.site_id == Site.id)

@@ -940,6 +940,9 @@ class InternalExpenseHeaderData(BaseModel):
 class InternalExpenseEmployee(BaseModel):
     name: str
     id: str
+    glCode: str | None = None
+    email: str | None = None
+    phone: str | None = None
 
 
 class InternalExpenseEntry(BaseModel):
