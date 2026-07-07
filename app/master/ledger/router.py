@@ -1386,7 +1386,7 @@ async def get_revenue_footer(
 # ──────────────────────────────────────────────────────────────────────────────
 # Unified Internal Expense Ledger — EP 17.3 / 17.4 / 17.5
 # Supported GL codes: X1001002001 (Travel), X1001002002 (Hotel),
-#                     X2001002003 (Parking), X1001003001 (Food & Refreshment)
+#                     X1001002003 (Parking), X1001003001 (Food & Refreshment)
 # ──────────────────────────────────────────────────────────────────────────────
 @router.get(
     "/expense/internal/{gl_code}/header",
@@ -1395,7 +1395,7 @@ async def get_revenue_footer(
     description=(
         "Returns the green dashboard header for a unified internal expense account. "
         "Supported GL codes: X1001002001 (Travel), X1001002002 (Hotel Accommodation), "
-        "X2001002003 (Parking Charges), X1001003001 (Food & Refreshment). "
+        "X1001002003 (Parking Charges), X1001003001 (Food & Refreshment). "
         "Returns 400 UNSUPPORTED_GL_CODE for any other code."
     ),
 )
