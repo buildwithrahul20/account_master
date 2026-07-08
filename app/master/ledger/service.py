@@ -677,7 +677,7 @@ async def get_employee_advance_header(
     sub_ledger = await _resolve_employee_sub_ledger(db, gl_code)
 
     employee = (
-        await db.execute(select(Employee).where(Employee.id == sub_ledger.entity_id))
+        await db.execute(select(Employee).where(Employee.id == cast(sub_ledger.entity_id, Integer)))
     ).scalar_one_or_none()
 
     # Treat deactivated/deleted employee the same as missing — fall back to sub-ledger data.
