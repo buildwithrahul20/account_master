@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: account-master
-          image: docker.io/library/account-master:2026-07-09-20-28
+          image: docker.io/library/account-master:2026-07-17-22-19
           imagePullPolicy: Never
           ports:
             - containerPort: 8002
