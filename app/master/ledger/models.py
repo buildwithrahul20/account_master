@@ -231,7 +231,7 @@ class PrepaidExpense(Base):
 class RelieverExpenseEntry(Base):
     """Supporting metadata for reliever payment ledger rows.
 
-    One row per ledger entry on X1001001003 carrying reliever staffing expense details.
+    One row per ledger entry on X2002002001 carrying reliever staffing expense details.
     """
 
     __tablename__ = "reliever_expense_entries"

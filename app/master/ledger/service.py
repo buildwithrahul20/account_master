@@ -3922,10 +3922,10 @@ async def get_employee_reliever_footer(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
-# Reliever Expense Ledger (X1001001003) — shared helpers
+# Reliever Expense Ledger (X2002002001) — shared helpers
 # ──────────────────────────────────────────────────────────────────────────────
 
-_RELIEVER_EXPENSE_GL_CODE = "X1001001003"
+_RELIEVER_EXPENSE_GL_CODE = "X2002002001"
 
 
 def _format_expense_running_balance(amount: Decimal | None) -> str:

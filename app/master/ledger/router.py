@@ -256,7 +256,7 @@ async def get_employee_advance_footer(
     response_model=ApiResponse,
     summary="Reliever Expense Ledger Header",
     description=(
-        "Returns header metadata for the reliever expense ledger account X1001001003. "
+        "Returns header metadata for the reliever expense ledger account X2002002001. "
         "This fixed expense account is used for temporary staff replacement payments."
     ),
 )
@@ -273,7 +273,7 @@ async def get_reliever_expense_header(
     response_model=ApiResponse,
     summary="Reliever Expense Ledger Entries",
     description=(
-        "Returns a paginated transaction grid for the reliever expense ledger X1001001003. "
+        "Returns a paginated transaction grid for the reliever expense ledger X2002002001. "
         "Supports filtering by date range and reliever metadata."
     ),
 )
@@ -302,7 +302,7 @@ async def get_reliever_expense_entries(
     response_model=ApiResponse,
     summary="Reliever Expense Ledger Footer",
     description=(
-        "Returns aggregated totals for the reliever expense ledger account X1001001003, "
+        "Returns aggregated totals for the reliever expense ledger account X2002002001, "
         "including total debit, total credit, and closing balance."
     ),
 )
