@@ -14,7 +14,7 @@ from app.shared.timezone import IST
 class SubLedger(Base):
     """Entity-linked sub-ledger under a parent account node.
 
-    entity_type determines the domain: EMPLOYEE | CLIENT | VENDOR
+    entity_type determines the domain: EMPLOYEE | CLIENT | VENDOR | FIXED_ASSET
     entity_id is the PK of the entity in its own service/table.
     gl_code is a unique human-readable code for this sub-ledger.
     """
@@ -37,7 +37,7 @@ class SubLedger(Base):
 
     __table_args__ = (
         CheckConstraint(
-            "entity_type IN ('EMPLOYEE','CLIENT','VENDOR')",
+            "entity_type IN ('EMPLOYEE','CLIENT','VENDOR','FIXED_ASSET')",
             name="ck_acm_sub_ledgers_entity_type",
         ),
         UniqueConstraint("entity_type", "entity_id", name="uq_acm_sub_ledgers_entity"),
