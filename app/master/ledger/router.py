@@ -1611,3 +1611,125 @@ async def get_salary_wages_footer(
 ):
     data = await service.get_salary_wages_footer(db)
     return success_response(data.model_dump())
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Conveyance Expense Ledger (X2001003) — EP 21
+# ──────────────────────────────────────────────────────────────────────────────
+@router.get(
+    "/expense/conveyance/header",
+    response_model=ApiResponse,
+    summary="Conveyance Expense Ledger Header",
+    description=(
+        "Returns top-level operating expense metadata, period analytics, and opening "
+        "balance for the branch conveyance expense account (X2001003)."
+    ),
+)
+async def get_conveyance_expense_header(
+    db: AsyncSession = Depends(get_db),
+    _user: TokenPayload = Depends(get_current_user),
+):
+    data = await service.get_conveyance_expense_header(db)
+    return success_response(data.model_dump())
+
+
+@router.get(
+    "/expense/conveyance/entries",
+    response_model=ApiResponse,
+    summary="Conveyance Expense Ledger Data Grid",
+    description=(
+        "Returns the paginated conveyance expense tracking matrix for X2001003. "
+        "Debit rows (Expense) record approved travel claims; credit rows (Settlement) "
+        "record claim reversals/corrections. Page 1 always includes a synthetic "
+        "opening-balance row unless entryType excludes it."
+    ),
+)
+async def get_conveyance_expense_entries(
+    page: int = Query(1, ge=1, description="Page number (1-based)."),
+    limit: int = Query(50, ge=1, le=200, description="Rows per page (max 200)."),
+    fromDate: date | None = Query(None, description="Filter entries on or after this date."),
+    toDate: date | None = Query(None, description="Filter entries on or before this date."),
+    entryType: str | None = Query(
+        None, description="Filter by entry type: 'expense' | 'settlement' | 'opening' | 'All'."
+    ),
+    costCenter: str | None = Query(None, description="Filter by cost center code."),
+    employee: str | None = Query(None, description="Filter by employee ID or name search term."),
+    statusFilter: str | None = Query(
+        None, alias="status", description="Filter by status: 'Posted' | 'Reversed' | 'All'."
+    ),
+    db: AsyncSession = Depends(get_db),
+    _user: TokenPayload = Depends(get_current_user),
+):
+    if entryType is not None and entryType.lower() not in ("expense", "settlement", "opening", "all"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_ENTRY_TYPE",
+                "message": "entryType must be 'expense', 'settlement', 'opening', or 'All'.",
+                "entryType": entryType,
+            },
+        )
+    if statusFilter is not None and statusFilter.lower() not in ("posted", "reversed", "all"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_STATUS",
+                "message": "status must be 'Posted', 'Reversed', or 'All'.",
+                "status": statusFilter,
+            },
+        )
+    data = await service.get_conveyance_expense_entries(
+        db,
+        page=page,
+        limit=limit,
+        from_date=fromDate,
+        to_date=toDate,
+        entry_type_filter=entryType,
+        cost_center=costCenter,
+        employee=employee,
+        status_filter=statusFilter,
+    )
+    return success_response(data.model_dump())
+
+
+@router.get(
+    "/expense/conveyance/footer",
+    response_model=ApiResponse,
+    summary="Conveyance Expense Ledger Footer / Summary",
+    description=(
+        "Returns macro rollups for the conveyance expense account (X2001003): total "
+        "debit (expenses booked), total credit (reversals/adjustments), net expense "
+        "amount, closing balance, total claims processed, and total reversals. "
+        "Accepts the same filters as the entries endpoint to compute dynamic totals "
+        "matching the filtered result set."
+    ),
+)
+async def get_conveyance_expense_footer(
+    fromDate: date | None = Query(None, description="Filter entries on or after this date."),
+    toDate: date | None = Query(None, description="Filter entries on or before this date."),
+    costCenter: str | None = Query(None, description="Filter by cost center code."),
+    employee: str | None = Query(None, description="Filter by employee ID or name search term."),
+    statusFilter: str | None = Query(
+        None, alias="status", description="Filter by status: 'Posted' | 'Reversed' | 'All'."
+    ),
+    db: AsyncSession = Depends(get_db),
+    _user: TokenPayload = Depends(get_current_user),
+):
+    if statusFilter is not None and statusFilter.lower() not in ("posted", "reversed", "all"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "INVALID_STATUS",
+                "message": "status must be 'Posted', 'Reversed', or 'All'.",
+                "status": statusFilter,
+            },
+        )
+    data = await service.get_conveyance_expense_footer(
+        db,
+        from_date=fromDate,
+        to_date=toDate,
+        cost_center=costCenter,
+        employee=employee,
+        status_filter=statusFilter,
+    )
+    return success_response(data.model_dump())

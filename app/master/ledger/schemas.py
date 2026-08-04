@@ -1069,3 +1069,77 @@ class SalaryWagesFooterData(BaseModel):
     totalTransactions: int
     totalExpense: str       # raw numeric string e.g. "11835164"
     totalCredit: str        # e.g. "₹ 0"
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Conveyance Expense Ledger (X2001003) — EP 21
+# ──────────────────────────────────────────────────────────────────────────────
+
+class ConveyanceExpenseStats(BaseModel):
+    totalTransactions: int
+    settlements: int
+    avgPerTransaction: str    # e.g. "₹2,604.17"
+    employeesUtilized: int
+
+
+class ConveyanceExpenseHeaderData(BaseModel):
+    glCode: str
+    ledgerName: str
+    parentAccount: str
+    parentCode: str
+    accountCategory: str
+    accountType: str
+    debitCreditNature: str
+    financialYear: str
+    period: str
+    costCenter: str
+    department: str
+    openingBalance: Decimal = Field(..., decimal_places=2)
+    openingBalanceType: str
+    periodExpenses: Decimal = Field(..., decimal_places=2)
+    closingBalance: Decimal = Field(..., decimal_places=2)
+    stats: ConveyanceExpenseStats
+
+
+class ConveyanceExpenseEmployee(BaseModel):
+    name: str
+    id: str
+
+
+class ConveyanceExpenseEntry(BaseModel):
+    id: str
+    date: date
+    voucherNo: str
+    voucherLink: str | None = None
+    entryType: str                          # "Expense" | "Settlement" | "opening"
+    debit: Decimal | None = Field(None, decimal_places=2)
+    credit: Decimal | None = Field(None, decimal_places=2)
+    balance: Decimal = Field(..., decimal_places=2)
+    balanceType: str                        # "DR" | "CR"
+    narration: str | None = None
+    claimId: str | None = None              # CONV-XXXXX; "-" when unavailable
+    employee: ConveyanceExpenseEmployee | None = None
+    period: str | None = None               # "May-24"
+    counterparty: str | None = None
+    approvedBy: str | None = None
+    attachmentBundleUrl: str | None = None
+    costCenter: str | None = None
+    customer: str | None = None
+    site: str | None = None
+    state: str | None = None
+    status: str                             # "Posted" | "Reversed" | "Draft"
+    rowType: str                            # "opening" | "normal"
+
+
+class ConveyanceExpenseEntriesData(BaseModel):
+    entries: list[ConveyanceExpenseEntry]
+    pagination: PaginationMeta
+
+
+class ConveyanceExpenseFooterData(BaseModel):
+    totalDebit: Decimal = Field(..., decimal_places=2)
+    totalCredit: Decimal = Field(..., decimal_places=2)
+    netExpenseAmount: Decimal = Field(..., decimal_places=2)
+    closingBalance: str                     # e.g. "₹125,000.00 DR"
+    totalClaimsProcessed: int
+    totalReversals: int

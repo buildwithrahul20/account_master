@@ -109,6 +109,12 @@ from app.master.ledger.schemas import (
     SalaryWagesEntry,
     SalaryWagesEntriesData,
     SalaryWagesFooterData,
+    ConveyanceExpenseStats,
+    ConveyanceExpenseHeaderData,
+    ConveyanceExpenseEmployee,
+    ConveyanceExpenseEntry,
+    ConveyanceExpenseEntriesData,
+    ConveyanceExpenseFooterData,
 )
 from app.master.sites.models import Site
 
@@ -6046,4 +6052,445 @@ async def get_salary_wages_footer(db: AsyncSession) -> SalaryWagesFooterData:
         totalTransactions=total_tx,
         totalExpense=str(int(total_debit)),
         totalCredit=f"₹ {int(total_credit):,}",
+    )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Conveyance Expense Ledger (X2001003) — EP 21
+# ──────────────────────────────────────────────────────────────────────────────
+
+_CONVEYANCE_EXPENSE_GL_CODE = "X2001003"
+
+
+def _conveyance_expense_status(journal_status: str, is_reversal: bool) -> str:
+    """DR increases expense (claim approved); CR decreases it (reversal/correction)."""
+    if is_reversal:
+        return "Reversed"
+    return "Posted" if journal_status == "POSTED" else "Draft"
+
+
+async def _resolve_conveyance_expense_account(db: AsyncSession) -> Account:
+    account = (
+        await db.execute(select(Account).where(Account.gl_code == _CONVEYANCE_EXPENSE_GL_CODE))
+    ).scalar_one_or_none()
+
+    if account is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail={
+                "code": "GL_NOT_FOUND",
+                "message": f"GL account '{_CONVEYANCE_EXPENSE_GL_CODE}' does not exist in the chart of accounts.",
+                "glCode": _CONVEYANCE_EXPENSE_GL_CODE,
+            },
+        )
+    if not account.is_leaf:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "GL_NOT_POSTABLE",
+                "message": (
+                    f"'{_CONVEYANCE_EXPENSE_GL_CODE}' is a folder account. "
+                    "Only postable leaf accounts are supported for conveyance expense reporting."
+                ),
+                "glCode": _CONVEYANCE_EXPENSE_GL_CODE,
+            },
+        )
+    if account.nature != "EXPENSE":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "GL_NOT_EXPENSE",
+                "message": (
+                    f"'{_CONVEYANCE_EXPENSE_GL_CODE}' has nature='{account.nature}'. "
+                    "Conveyance expense reporting requires an EXPENSE-nature GL account."
+                ),
+                "glCode": _CONVEYANCE_EXPENSE_GL_CODE,
+            },
+        )
+    return account
+
+
+async def _get_conveyance_expense_opening_balance(
+    db: AsyncSession, account_id: int, fy: FinancialYear | None
+) -> tuple[Decimal, str]:
+    """Returns (opening_balance, balance_type) where balance_type is 'DEBIT' or 'CREDIT'."""
+    if fy is None:
+        return Decimal("0.00"), "DEBIT"
+    ob = (
+        await db.execute(
+            select(AccountOpeningBalance).where(
+                AccountOpeningBalance.account_id == account_id,
+                AccountOpeningBalance.sub_ledger_id.is_(None),
+                AccountOpeningBalance.financial_year_id == fy.id,
+            )
+        )
+    ).scalar_one_or_none()
+    if ob is None:
+        return Decimal("0.00"), "DEBIT"
+    return ob.opening_balance, ob.balance_type
+
+
+async def get_conveyance_expense_header(db: AsyncSession) -> ConveyanceExpenseHeaderData:
+    account = await _resolve_conveyance_expense_account(db)
+
+    parent_name = "Branch Management"
+    parent_code = "X2001"
+    if account.parent_id is not None:
+        parent = (
+            await db.execute(select(Account).where(Account.id == account.parent_id))
+        ).scalar_one_or_none()
+        if parent:
+            parent_name = parent.name
+            parent_code = parent.gl_code
+
+    fy = (
+        await db.execute(select(FinancialYear).where(FinancialYear.is_active.is_(True)))
+    ).scalar_one_or_none()
+    fy_name = fy.name if fy else "N/A"
+
+    period = "N/A"
+    if fy:
+        period_end = min(date.today(), fy.end_date)
+        period = f"{fy.start_date.strftime('%d-%b-%Y')} to {period_end.strftime('%d-%b-%Y')}"
+
+    opening_balance, opening_balance_type = await _get_conveyance_expense_opening_balance(db, account.id, fy)
+
+    stats_row = (
+        await db.execute(
+            select(
+                func.count(LedgerEntry.id).label("total_transactions"),
+                func.count(case((LedgerEntry.entry_type == "CR", 1))).label("settlements"),
+                func.count(func.distinct(LedgerEntry.sub_ledger_id)).label("employees_utilized"),
+                func.coalesce(
+                    func.sum(
+                        case((LedgerEntry.entry_type == "DR", LedgerEntry.amount), else_=Decimal("0"))
+                    ),
+                    Decimal("0"),
+                ).label("total_debit"),
+                func.coalesce(
+                    func.sum(
+                        case((LedgerEntry.entry_type == "CR", LedgerEntry.amount), else_=Decimal("0"))
+                    ),
+                    Decimal("0"),
+                ).label("total_credit"),
+            ).where(LedgerEntry.account_id == account.id)
+        )
+    ).one()
+
+    total_tx = int(stats_row.total_transactions or 0)
+    total_debit: Decimal = stats_row.total_debit or Decimal("0")
+    total_credit: Decimal = stats_row.total_credit or Decimal("0")
+    period_expenses = total_debit - total_credit
+    avg_per_tx = (period_expenses / total_tx) if total_tx > 0 else Decimal("0")
+
+    return ConveyanceExpenseHeaderData(
+        glCode=account.gl_code,
+        ledgerName=account.name,
+        parentAccount=parent_name,
+        parentCode=parent_code,
+        accountCategory=account.nature,
+        accountType="Operating Expense",
+        debitCreditNature="DEBIT",
+        financialYear=fy_name,
+        period=period,
+        costCenter="All Cost Centers",
+        department="Operations & Field Work",
+        openingBalance=opening_balance,
+        openingBalanceType="Debit Balance" if opening_balance_type == "DEBIT" else "Credit Balance",
+        periodExpenses=period_expenses,
+        closingBalance=opening_balance + period_expenses,
+        stats=ConveyanceExpenseStats(
+            totalTransactions=total_tx,
+            settlements=int(stats_row.settlements or 0),
+            avgPerTransaction=f"₹{avg_per_tx:,.2f}",
+            employeesUtilized=int(stats_row.employees_utilized or 0),
+        ),
+    )
+
+
+async def get_conveyance_expense_entries(
+    db: AsyncSession,
+    *,
+    page: int,
+    limit: int,
+    from_date: date | None,
+    to_date: date | None,
+    entry_type_filter: str | None,
+    cost_center: str | None,
+    employee: str | None,
+    status_filter: str | None,
+) -> ConveyanceExpenseEntriesData:
+    _validate_date_range(from_date, to_date)
+    account = await _resolve_conveyance_expense_account(db)
+
+    fy = (
+        await db.execute(select(FinancialYear).where(FinancialYear.is_active.is_(True)))
+    ).scalar_one_or_none()
+
+    EmployeeSL = aliased(SubLedger)
+    CustomerSL = aliased(SubLedger)
+    CounterpartyAccount = aliased(Account)
+
+    attachment_url_sq = (
+        select(JournalAttachment.file_url)
+        .where(JournalAttachment.journal_entry_id == LedgerEntry.journal_entry_id)
+        .order_by(JournalAttachment.id.asc())
+        .limit(1)
+        .correlate(LedgerEntry)
+        .scalar_subquery()
+    )
+
+    base_q = (
+        select(
+            LedgerEntry.id.label("entry_id"),
+            LedgerEntry.entry_type,
+            LedgerEntry.amount,
+            LedgerEntry.running_balance,
+            LedgerEntry.date,
+            LedgerEntry.state,
+            JournalEntry.voucher_number,
+            JournalEntry.narration,
+            JournalEntry.source_ref_no.label("claim_id"),
+            JournalEntry.approved_by,
+            JournalEntry.status.label("journal_status"),
+            JournalEntry.is_reversal,
+            EmployeeSL.gl_code.label("employee_gl_code"),
+            EmployeeSL.name.label("employee_sl_name"),
+            Employee.employee_code,
+            Employee.first_name,
+            Employee.last_name,
+            CounterpartyAccount.gl_code.label("counterparty_gl"),
+            CounterpartyAccount.name.label("counterparty_name"),
+            CustomerSL.name.label("customer"),
+            Site.name.label("site"),
+            CostCenter.name.label("cost_center"),
+            attachment_url_sq.label("attachment_url"),
+        )
+        .join(JournalEntry, LedgerEntry.journal_entry_id == JournalEntry.id)
+        .outerjoin(EmployeeSL, LedgerEntry.sub_ledger_id == EmployeeSL.id)
+        .outerjoin(
+            Employee,
+            and_(
+                EmployeeSL.entity_type == "EMPLOYEE",
+                cast(EmployeeSL.entity_id, Integer) == Employee.id,
+            ),
+        )
+        .outerjoin(CounterpartyAccount, LedgerEntry.counterparty_account_id == CounterpartyAccount.id)
+        .outerjoin(CustomerSL, JournalEntry.customer_id == CustomerSL.id)
+        .outerjoin(Site, JournalEntry.site_id == Site.id)
+        .outerjoin(CostCenter, JournalEntry.cost_center_id == CostCenter.id)
+        .where(LedgerEntry.account_id == account.id)
+    )
+
+    if from_date:
+        base_q = base_q.where(LedgerEntry.date >= from_date)
+    if to_date:
+        base_q = base_q.where(LedgerEntry.date <= to_date)
+    if cost_center:
+        base_q = base_q.where(CostCenter.code.ilike(f"%{cost_center.strip()}%"))
+    if employee:
+        term = f"%{employee.strip()}%"
+        base_q = base_q.where(
+            or_(
+                Employee.employee_code.ilike(term),
+                Employee.first_name.ilike(term),
+                Employee.last_name.ilike(term),
+                EmployeeSL.name.ilike(term),
+            )
+        )
+
+    entry_type_norm = (entry_type_filter or "all").lower()
+    if entry_type_norm == "expense":
+        base_q = base_q.where(LedgerEntry.entry_type == "DR")
+    elif entry_type_norm == "settlement":
+        base_q = base_q.where(LedgerEntry.entry_type == "CR")
+    elif entry_type_norm == "opening":
+        # The opening row is synthetic (below) — no real ledger row matches it.
+        base_q = base_q.where(LedgerEntry.id.is_(None))
+
+    status_norm = (status_filter or "all").lower()
+    if status_norm == "posted":
+        base_q = base_q.where(JournalEntry.status == "POSTED", JournalEntry.is_reversal.is_(False))
+    elif status_norm == "reversed":
+        base_q = base_q.where(JournalEntry.is_reversal.is_(True))
+
+    total: int = await db.scalar(select(func.count()).select_from(base_q.subquery())) or 0
+
+    show_opening = page == 1 and fy is not None and entry_type_norm in ("all", "opening")
+    actual_limit = (limit - 1) if show_opening else limit
+    actual_offset = (page - 1) * limit if page > 1 else 0
+
+    rows = (
+        await db.execute(
+            base_q.order_by(LedgerEntry.date.asc(), LedgerEntry.id.asc())
+            .offset(actual_offset)
+            .limit(max(actual_limit, 0))
+        )
+    ).all()
+
+    entries: list[ConveyanceExpenseEntry] = []
+
+    if show_opening:
+        opening_balance, opening_balance_type = await _get_conveyance_expense_opening_balance(db, account.id, fy)
+        entries.append(
+            ConveyanceExpenseEntry(
+                id="exp-row-001",
+                date=fy.start_date,
+                voucherNo=f"OB-{fy.start_date.year}",
+                voucherLink=None,
+                entryType="opening",
+                debit=opening_balance if opening_balance_type == "DEBIT" else None,
+                credit=opening_balance if opening_balance_type == "CREDIT" else None,
+                balance=opening_balance,
+                balanceType="DR" if opening_balance_type == "DEBIT" else "CR",
+                narration=f"Opening Balance B/F FY {fy.name}",
+                claimId="-",
+                employee=ConveyanceExpenseEmployee(name="System", id=""),
+                period=fy.start_date.strftime("%b-%y"),
+                counterparty="-",
+                approvedBy="System",
+                attachmentBundleUrl=None,
+                costCenter="All",
+                customer="-",
+                site="-",
+                state="-",
+                status="Posted",
+                rowType="opening",
+            )
+        )
+
+    for row in rows:
+        is_dr = row.entry_type == "DR"
+
+        employee_obj: ConveyanceExpenseEmployee | None = None
+        if row.employee_gl_code:
+            emp_name = (
+                f"{row.first_name} {row.last_name}".strip()
+                if row.first_name
+                else (row.employee_sl_name or "-")
+            )
+            employee_obj = ConveyanceExpenseEmployee(
+                name=emp_name,
+                id=row.employee_code or row.employee_gl_code,
+            )
+
+        counterparty = None
+        if row.counterparty_gl and row.counterparty_name:
+            counterparty = f"{row.counterparty_gl} - {row.counterparty_name}"
+        elif row.counterparty_name:
+            counterparty = row.counterparty_name
+
+        running = row.running_balance or Decimal("0")
+
+        entries.append(
+            ConveyanceExpenseEntry(
+                id=str(row.entry_id),
+                date=row.date,
+                voucherNo=row.voucher_number,
+                voucherLink=None,
+                entryType="Expense" if is_dr else "Settlement",
+                debit=row.amount if is_dr else None,
+                credit=None if is_dr else row.amount,
+                balance=abs(running),
+                balanceType="DR" if running >= 0 else "CR",
+                narration=row.narration,
+                claimId=row.claim_id or "-",
+                employee=employee_obj,
+                period=row.date.strftime("%b-%y") if row.date else None,
+                counterparty=counterparty or "-",
+                approvedBy=str(row.approved_by) if row.approved_by else "-",
+                attachmentBundleUrl=row.attachment_url,
+                costCenter=row.cost_center or "Unmapped",
+                customer=row.customer or "-",
+                site=row.site or "-",
+                state=row.state or "-",
+                status=_conveyance_expense_status(row.journal_status, row.is_reversal),
+                rowType="normal",
+            )
+        )
+
+    return ConveyanceExpenseEntriesData(
+        entries=entries,
+        pagination=PaginationMeta.build(page=page, limit=limit, total=total),
+    )
+
+
+async def get_conveyance_expense_footer(
+    db: AsyncSession,
+    *,
+    from_date: date | None,
+    to_date: date | None,
+    cost_center: str | None,
+    employee: str | None,
+    status_filter: str | None,
+) -> ConveyanceExpenseFooterData:
+    _validate_date_range(from_date, to_date)
+    account = await _resolve_conveyance_expense_account(db)
+
+    EmployeeSL = aliased(SubLedger)
+
+    base_q = (
+        select(
+            func.coalesce(
+                func.sum(case((LedgerEntry.entry_type == "DR", LedgerEntry.amount), else_=Decimal("0"))),
+                Decimal("0"),
+            ).label("total_debit"),
+            func.coalesce(
+                func.sum(case((LedgerEntry.entry_type == "CR", LedgerEntry.amount), else_=Decimal("0"))),
+                Decimal("0"),
+            ).label("total_credit"),
+            func.count(case((LedgerEntry.entry_type == "DR", 1))).label("claims_processed"),
+            func.count(case((LedgerEntry.entry_type == "CR", 1))).label("reversals"),
+        )
+        .select_from(LedgerEntry)
+        .join(JournalEntry, LedgerEntry.journal_entry_id == JournalEntry.id)
+        .outerjoin(EmployeeSL, LedgerEntry.sub_ledger_id == EmployeeSL.id)
+        .outerjoin(
+            Employee,
+            and_(
+                EmployeeSL.entity_type == "EMPLOYEE",
+                cast(EmployeeSL.entity_id, Integer) == Employee.id,
+            ),
+        )
+        .outerjoin(CostCenter, JournalEntry.cost_center_id == CostCenter.id)
+        .where(LedgerEntry.account_id == account.id)
+    )
+
+    if from_date:
+        base_q = base_q.where(LedgerEntry.date >= from_date)
+    if to_date:
+        base_q = base_q.where(LedgerEntry.date <= to_date)
+    if cost_center:
+        base_q = base_q.where(CostCenter.code.ilike(f"%{cost_center.strip()}%"))
+    if employee:
+        term = f"%{employee.strip()}%"
+        base_q = base_q.where(
+            or_(
+                Employee.employee_code.ilike(term),
+                Employee.first_name.ilike(term),
+                Employee.last_name.ilike(term),
+                EmployeeSL.name.ilike(term),
+            )
+        )
+
+    status_norm = (status_filter or "all").lower()
+    if status_norm == "posted":
+        base_q = base_q.where(JournalEntry.status == "POSTED", JournalEntry.is_reversal.is_(False))
+    elif status_norm == "reversed":
+        base_q = base_q.where(JournalEntry.is_reversal.is_(True))
+
+    row = (await db.execute(base_q)).one()
+
+    total_debit: Decimal = row.total_debit or Decimal("0")
+    total_credit: Decimal = row.total_credit or Decimal("0")
+    net = total_debit - total_credit
+    balance_label = "DR" if net >= 0 else "CR"
+
+    return ConveyanceExpenseFooterData(
+        totalDebit=total_debit,
+        totalCredit=total_credit,
+        netExpenseAmount=net,
+        closingBalance=f"₹{abs(net):,.2f} {balance_label}",
+        totalClaimsProcessed=int(row.claims_processed or 0),
+        totalReversals=int(row.reversals or 0),
     )
