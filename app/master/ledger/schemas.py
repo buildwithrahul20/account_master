@@ -978,6 +978,81 @@ class InternalExpenseFooterData(BaseModel):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Rent Expense Ledger (X2001002002) — EP 22
+# Served through the Unified Internal Expense route family (/expense/internal/{gl_code}/*)
+# ──────────────────────────────────────────────────────────────────────────────
+
+class RentExpenseStats(BaseModel):
+    totalTransactions: int
+    settlements: int
+    avgPerTransaction: str    # e.g. "₹29,166.67"
+    sitesUtilized: int
+
+
+class RentExpenseHeaderData(BaseModel):
+    glCode: str
+    ledgerName: str
+    parentAccount: str
+    parentCode: str
+    accountCategory: str
+    accountType: str
+    debitCreditNature: str
+    financialYear: str
+    period: str
+    costCenter: str
+    department: str
+    openingBalance: Decimal = Field(..., decimal_places=2)
+    openingBalanceType: str
+    periodExpenses: Decimal = Field(..., decimal_places=2)
+    closingBalance: Decimal = Field(..., decimal_places=2)
+    stats: RentExpenseStats
+
+
+class RentExpenseVendor(BaseModel):
+    name: str
+    id: str
+
+
+class RentExpenseEntry(BaseModel):
+    id: str
+    date: date
+    voucherNo: str
+    voucherLink: str | None = None
+    entryType: str                          # "Expense" | "Settlement" | "opening"
+    debit: Decimal | None = Field(None, decimal_places=2)
+    credit: Decimal | None = Field(None, decimal_places=2)
+    balance: Decimal = Field(..., decimal_places=2)
+    balanceType: str                        # "DR" | "CR"
+    narration: str | None = None
+    claimId: str | None = None              # rent voucher / site agreement ref; "-" when unavailable
+    vendor: RentExpenseVendor | None = None
+    period: str | None = None               # "May-25"
+    counterparty: str | None = None
+    approvedBy: str | None = None
+    attachmentBundleUrl: str | None = None
+    costCenter: str | None = None
+    customer: str | None = None
+    site: str | None = None
+    state: str | None = None
+    status: str                             # "Posted" | "Approved" | "Reversed" | "Draft"
+    rowType: str                            # "opening" | "normal"
+
+
+class RentExpenseEntriesData(BaseModel):
+    entries: list[RentExpenseEntry]
+    pagination: PaginationMeta
+
+
+class RentExpenseFooterData(BaseModel):
+    totalDebit: Decimal = Field(..., decimal_places=2)
+    totalCredit: Decimal = Field(..., decimal_places=2)
+    netExpenseAmount: Decimal = Field(..., decimal_places=2)
+    closingBalance: str                     # e.g. "₹3,50,000.00 DR"
+    totalVouchersProcessed: int
+    totalReversals: int
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # HK Materials Expense Ledger (X1001004001) — EP 18
 # ──────────────────────────────────────────────────────────────────────────────
 

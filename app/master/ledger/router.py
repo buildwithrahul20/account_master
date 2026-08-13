@@ -1387,6 +1387,7 @@ async def get_revenue_footer(
 # Unified Internal Expense Ledger — EP 17.3 / 17.4 / 17.5
 # Supported GL codes: X1001002001 (Travel), X1001002002 (Hotel),
 #                     X1001002003 (Parking), X1001003001 (Food & Refreshment)
+# Also serves Rent Expense (X2001002002) — EP 22, with a Rent-specific response shape.
 # ──────────────────────────────────────────────────────────────────────────────
 @router.get(
     "/expense/internal/{gl_code}/header",
@@ -1395,7 +1396,8 @@ async def get_revenue_footer(
     description=(
         "Returns the green dashboard header for a unified internal expense account. "
         "Supported GL codes: X1001002001 (Travel), X1001002002 (Hotel Accommodation), "
-        "X1001002003 (Parking Charges), X1001003001 (Food & Refreshment). "
+        "X1001002003 (Parking Charges), X1001003001 (Food & Refreshment), "
+        "X2001002002 (Branch Office Rent). "
         "Returns 400 UNSUPPORTED_GL_CODE for any other code."
     ),
 )
@@ -1433,6 +1435,13 @@ async def get_internal_expense_entries(
         None,
         description="Filter by cost center name (partial match).",
     ),
+    status: str | None = Query(
+        None,
+        description=(
+            "Rent Expense (X2001002002) only: filter by status — "
+            "'Posted' | 'Approved' | 'Reversed' | 'All'."
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
     _user: TokenPayload = Depends(get_current_user),
 ):
@@ -1445,6 +1454,7 @@ async def get_internal_expense_entries(
         from_date=fromDate,
         to_date=toDate,
         cost_center=costCenter,
+        status_filter=status,
     )
     return success_response(data.model_dump())
 
@@ -1456,15 +1466,33 @@ async def get_internal_expense_entries(
     description=(
         "Returns aggregated totals for the internal expense account: "
         "total debit (expenses incurred), total credit (reversals), "
-        "and closing balance. All values formatted as Indian Rupee strings."
+        "and closing balance. All values formatted as Indian Rupee strings. "
+        "For Rent Expense (X2001002002), also accepts fromDate/toDate/costCenter/site/status "
+        "filters to compute dynamic totals matching the filtered entries."
     ),
 )
 async def get_internal_expense_footer(
     gl_code: str,
+    fromDate: date | None = Query(None, description="Rent Expense only: filter entries on or after this date."),
+    toDate: date | None = Query(None, description="Rent Expense only: filter entries on or before this date."),
+    costCenter: str | None = Query(None, description="Rent Expense only: filter by cost center name (partial match)."),
+    site: str | None = Query(None, description="Rent Expense only: filter by site name (partial match)."),
+    status: str | None = Query(
+        None,
+        description="Rent Expense only: filter by status — 'Posted' | 'Approved' | 'Reversed' | 'All'.",
+    ),
     db: AsyncSession = Depends(get_db),
     _user: TokenPayload = Depends(get_current_user),
 ):
-    data = await service.get_internal_expense_footer(db, gl_code=gl_code)
+    data = await service.get_internal_expense_footer(
+        db,
+        gl_code=gl_code,
+        from_date=fromDate,
+        to_date=toDate,
+        cost_center=costCenter,
+        site=site,
+        status_filter=status,
+    )
     return success_response(data.model_dump())
 
 
