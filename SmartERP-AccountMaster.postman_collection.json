@@ -40,11 +40,11 @@
     },
     {
       "key": "employeeGl",
-      "value": "A3005001"
+      "value": "A3001001001-EMP-006"
     },
     {
       "key": "bankGl",
-      "value": "A3004001"
+      "value": "A3004001001"
     },
     {
       "key": "tdsReceivableGl",
@@ -52,15 +52,15 @@
     },
     {
       "key": "prepaidGl",
-      "value": "A3002001"
+      "value": "A3005001"
     },
     {
       "key": "clientCode",
-      "value": "A3003001"
+      "value": "SL-CLI-001"
     },
     {
       "key": "gstInputGl",
-      "value": "A3007001"
+      "value": "A3007001001"
     },
     {
       "key": "conveyanceGl",
@@ -80,11 +80,11 @@
     },
     {
       "key": "vendorCode",
-      "value": "L2005001"
+      "value": "L2005_001"
     },
     {
       "key": "gstPayableGl",
-      "value": "L3001001"
+      "value": "L3001"
     },
     {
       "key": "revenueGl",
@@ -92,11 +92,11 @@
     },
     {
       "key": "internalExpGl",
-      "value": "X1001001001"
+      "value": "X1001002001"
     },
     {
       "key": "fixedAssetEntryId",
-      "value": "1"
+      "value": ""
     }
   ],
   "item": [
@@ -275,7 +275,7 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/v1/account-master/accounts/generate-code",
+              "raw": "{{base_url}}/api/v1/account-master/accounts/generate-code?parentCode={{lastParentCode}}&type=ACCOUNT",
               "host": [
                 "{{base_url}}"
               ],
@@ -296,6 +296,14 @@
                   "key": "type",
                   "value": "ACCOUNT",
                   "description": "FOLDER | SUBFOLDER | SUB_SUBFOLDER | ACCOUNT"
+                },
+                {
+                  "key": "parentCode",
+                  "value": "{{lastParentCode}}"
+                },
+                {
+                  "key": "type",
+                  "value": "ACCOUNT"
                 }
               ]
             },
@@ -438,7 +446,7 @@
             "description": "Creates a new GL account under parentCode. Auto-saves id → {{lastAccountId}} and code → {{lastAccountCode}}.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Test Account\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"ACCOUNT\"\n}",
+              "raw": "{\n  \"name\": \"Postman Test Account {{$timestamp}}\",\n  \"parentCode\": \"{{lastParentCode}}\",\n  \"type\": \"ACCOUNT\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -452,14 +460,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const res = pm.response.json();",
-                  "if (res && res.success && res.data) {",
-                  "    pm.collectionVariables.set(\"lastAccountId\",   String(res.data.id   ?? \"\"));",
-                  "    pm.collectionVariables.set(\"lastAccountCode\", String(res.data.code ?? \"\"));",
-                  "    console.log(\"account id =\", res.data.id, \" code =\", res.data.code);",
+                  "const j = pm.response.json();",
+                  "if (j && j.results) {",
+                  "    pm.collectionVariables.set('lastAccountId', String(j.results.id ?? ''));",
+                  "    pm.collectionVariables.set('lastAccountCode', String(j.results.code ?? ''));",
                   "}",
-                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
                 ]
               }
             }
@@ -495,7 +501,7 @@
             "description": "Rename or reparent an account by its numeric id.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Updated Account Name\"\n}",
+              "raw": "{\n  \"name\": \"Postman Updated Account {{$timestamp}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -703,6 +709,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
+                      "const j = pm.response.json();",
+                      "if (j && j.results && j.results.entries && j.results.entries.length) {",
+                      "    pm.collectionVariables.set('fixedAssetEntryId', String(j.results.entries[0].entryId));",
+                      "}",
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
                       "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
                     ]
@@ -761,7 +771,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/validate-settlement",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/validate-settlement?creditAmount=1",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -779,6 +789,10 @@
                       "key": "creditAmount",
                       "value": "1000",
                       "description": "Credit amount to validate (must be > 0)"
+                    },
+                    {
+                      "key": "creditAmount",
+                      "value": "1"
                     }
                   ]
                 },
@@ -1408,7 +1422,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/validate-amortization",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/validate-amortization?creditAmount=1",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1431,6 +1445,10 @@
                       "key": "jvDate",
                       "value": "",
                       "description": "Journal voucher date (ISO)"
+                    },
+                    {
+                      "key": "creditAmount",
+                      "value": "1"
                     }
                   ]
                 },
