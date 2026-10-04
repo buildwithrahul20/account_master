@@ -2,13 +2,13 @@
   "info": {
     "_postman_id": "smarterp-account-master",
     "name": "SmartERP - Account Master",
-    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: {{base_url}}\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json\n\nLogin: only employees with designation 'Account Manager' can log in (e.g. am@erp.local / Test@123). Other roles such as OE get 403 'Access restricted to Account Managers only' by design.\nAll API routes are under /api/v1/account-master/*.\n\nLocal: SmartERP-AccountMaster.postman_collection.json (http://localhost:8002). Dev server: SmartERP-AccountMaster.Dev.postman_collection.json + SmartERP-AccountMaster.Dev.postman_environment.json (https://dev-int.ismart.org/legacy).",
+    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: {{base_url}}\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json\n\nLogin: only employees with designation 'Account Manager' can log in (e.g. am@erp.local / Test@123). Other roles such as OE get 403 'Access restricted to Account Managers only' by design.\nAll API routes are under /api/v1/account-master/*.\n\nSelect the 'Dev' environment (SmartERP-AccountMaster.Dev.postman_environment.json) for the dev server; for a local run set base_url to http://localhost:8002.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:8002"
+      "value": "https://dev-int.ismart.org/legacy"
     },
     {
       "key": "token",
