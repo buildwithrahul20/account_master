@@ -3267,6 +3267,7 @@ async def get_salary_liability_entries(
 
         # Prefer approved_by for posted entries; fall back to created_by
         posted_by = row.approved_by or row.created_by
+        posted_by = str(posted_by) if posted_by else None  # UUID columns since 0024
 
         entries.append(
             SalaryLiabilityEntry(
