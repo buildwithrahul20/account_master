@@ -1,0 +1,5626 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Smart ERP Account Master API (legacy)",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/account-master/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_api_v1_account_master_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/accounts/summary": {
+      "get": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "Get Account Summary",
+        "description": "Dashboard summary cards — counts by type and active/inactive split.",
+        "operationId": "get_account_summary_api_v1_account_master_accounts_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/accounts/types": {
+      "get": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "List Account Types",
+        "description": "Supported account types: ROOT, GROUP, LEDGER (with descriptions and isPostable flag).",
+        "operationId": "list_account_types_api_v1_account_master_accounts_types_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/accounts/generate-code": {
+      "get": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "Generate Next Code",
+        "description": "Preview the next GL code for a child of `parentCode`. Non-binding — final code is allocated atomically at create time.",
+        "operationId": "generate_next_code_api_v1_account_master_accounts_generate_code_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "parentCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Parent account gl_code (e.g., 'A', 'A1')",
+              "title": "Parentcode"
+            },
+            "description": "Parent account gl_code (e.g., 'A', 'A1')"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(FOLDER|SUBFOLDER|SUB_SUBFOLDER|ACCOUNT)$",
+              "description": "FOLDER, SUBFOLDER, SUB_SUBFOLDER or ACCOUNT",
+              "title": "Type"
+            },
+            "description": "FOLDER, SUBFOLDER, SUB_SUBFOLDER or ACCOUNT"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/accounts": {
+      "get": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "List Accounts",
+        "operationId": "list_accounts_api_v1_account_master_accounts_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "When set, returns eligible parent accounts for the given target type",
+              "title": "Targettype",
+              "type": "string",
+              "pattern": "^(FOLDER|SUBFOLDER|SUB_SUBFOLDER|ACCOUNT)$",
+              "nullable": true
+            },
+            "description": "When set, returns eligible parent accounts for the given target type"
+          },
+          {
+            "name": "isPostable",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by postability (true=ACCOUNT leaves only, false=non-leaf only). Only used with targetType.",
+              "title": "Ispostable",
+              "type": "boolean",
+              "nullable": true
+            },
+            "description": "Filter by postability (true=ACCOUNT leaves only, false=non-leaf only). Only used with targetType."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "parentCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Pass empty string to get ROOT-level accounts",
+              "title": "Parentcode",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Pass empty string to get ROOT-level accounts"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Type",
+              "type": "string",
+              "pattern": "^(ROOT|FOLDER|SUBFOLDER|SUB_SUBFOLDER|ACCOUNT)$",
+              "nullable": true
+            }
+          },
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Includeinactive"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(code|name|type|createdAt|updatedAt)$",
+              "default": "code",
+              "title": "Sortby"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(asc|desc)$",
+              "default": "asc",
+              "title": "Sortorder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "Create Account",
+        "description": "Create a GROUP or LEDGER under an existing parent. GL code is auto-generated atomically.",
+        "operationId": "create_account_api_v1_account_master_accounts_post",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/accounts/{account_id}": {
+      "put": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "Update Account",
+        "description": "Rename an account and/or move it to a new parent.\n\nGL code and account type are immutable. Circular parent assignments,\nhierarchy violations, and duplicate sibling names are rejected.",
+        "operationId": "update_account_api_v1_account_master_accounts__account_id__put",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Chart of Accounts"
+        ],
+        "summary": "Delete Account",
+        "description": "Delete an account and all its descendants.\n\nBlocked if the account or any descendant has posted journal entries.\nROOT accounts cannot be deleted. Retired GL codes are never reused.",
+        "operationId": "delete_account_api_v1_account_master_accounts__account_id__delete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/employees": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "List Employees",
+        "description": "List employees with optional search, department, and employment type filters.",
+        "operationId": "list_employees_api_v1_account_master_employees_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Search by name, email, code, or designation",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Search by name, email, code, or designation"
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Department",
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "employmentType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Employmenttype",
+              "type": "string",
+              "pattern": "^(FULL_TIME|PART_TIME|CONTRACT|INTERN)$",
+              "nullable": true
+            }
+          },
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Includeinactive"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Create Employee",
+        "description": "Create a new employee. employee_code is auto-generated in EMP0000001 format.",
+        "operationId": "create_employee_api_v1_account_master_employees_post",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEmployeeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Delete All Employees",
+        "description": "Delete ALL employees from shared.employees. Restricted to org:admin.",
+        "operationId": "delete_all_employees_api_v1_account_master_employees_delete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/employees/{employee_id}": {
+      "get": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Get Employee",
+        "description": "Fetch a single employee by ID.",
+        "operationId": "get_employee_api_v1_account_master_employees__employee_id__get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Employee Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Update Employee",
+        "description": "Update an employee. Only provided fields are changed.",
+        "operationId": "update_employee_api_v1_account_master_employees__employee_id__put",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Employee Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEmployeeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Employees"
+        ],
+        "summary": "Delete Employee",
+        "description": "Delete a single employee by ID.",
+        "operationId": "delete_employee_api_v1_account_master_employees__employee_id__delete",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Employee Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/fixed-assets/entries/{entry_id}/details": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Fixed Asset Entry Details",
+        "description": "Returns full metadata for a single fixed-asset entry identified by its UUID. Returns 404 ENTRY_NOT_FOUND for malformed or unknown IDs.",
+        "operationId": "get_fixed_asset_details_api_v1_account_master_ledger_fixed_assets_entries__entry_id__details_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/fixed-assets/{gl_code}/summary": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Fixed Asset Ledger Summary",
+        "description": "Returns header card details and footer financial totals for a single fixed-asset GL account. **glCode must be within the A1XXX range and must be a postable (leaf) account.** Folder codes such as `A1` are rejected explicitly with a descriptive error.",
+        "operationId": "get_fixed_asset_summary_api_v1_account_master_ledger_fixed_assets__gl_code__summary_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "asOfDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Point-in-time date for audit reporting. Defaults to today.",
+              "title": "Asofdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Point-in-time date for audit reporting. Defaults to today."
+          },
+          {
+            "name": "includeDisposed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, disposed assets whose purchase_date <= asOfDate are included in all totals (historical NBV view). When false (default), only assets still active on asOfDate are counted.",
+              "default": false,
+              "title": "Includedisposed"
+            },
+            "description": "When true, disposed assets whose purchase_date <= asOfDate are included in all totals (historical NBV view). When false (default), only assets still active on asOfDate are counted."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/fixed-assets/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Fixed Asset Ledger Data Grid",
+        "description": "Returns a paginated list of fixed-asset entries for a single GL account. Supports date range, status, tag filtering, and column-level sorting.",
+        "operationId": "get_fixed_asset_entries_api_v1_account_master_ledger_fixed_assets__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Rows per page (max 200).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 200)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this voucher date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this voucher date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this voucher date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this voucher date."
+          },
+          {
+            "name": "asOfDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Exclude assets created after this date.",
+              "title": "Asofdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Exclude assets created after this date."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by voucher type (PURCHASE_VOUCHER, JOURNAL_VOUCHER, etc.).",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by voucher type (PURCHASE_VOUCHER, JOURNAL_VOUCHER, etc.)."
+          },
+          {
+            "name": "assetStatus",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by asset status: ACTIVE | DISPOSED | SOLD | SCRAPPED.",
+              "title": "Assetstatus",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by asset status: ACTIVE | DISPOSED | SOLD | SCRAPPED."
+          },
+          {
+            "name": "assetTag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Partial match on asset tag (case-insensitive).",
+              "title": "Assettag",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Partial match on asset tag (case-insensitive)."
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "date",
+                "purchaseValue",
+                "netBookValue",
+                "assetTag"
+              ],
+              "type": "string",
+              "description": "Column to sort by.",
+              "default": "date",
+              "title": "Sortby"
+            },
+            "description": "Column to sort by."
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "description": "Sort direction.",
+              "default": "desc",
+              "title": "Sortorder"
+            },
+            "description": "Sort direction."
+          },
+          {
+            "name": "includeReversed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, reversed entries are included.",
+              "default": false,
+              "title": "Includereversed"
+            },
+            "description": "When true, reversed entries are included."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-advances": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Advance Ledger List",
+        "description": "Returns a paginated list of employee advance sub-ledgers with their closing balance, for browsing/searching before drilling into a single employee's header/entries/footer via glCode.",
+        "operationId": "list_employee_advances_api_v1_account_master_ledger_employee_advances_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Search by employee name, code, or GL code.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Search by employee name, code, or GL code."
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "title": "Department",
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Includeinactive"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "employeeName",
+                "glCode",
+                "balance"
+              ],
+              "type": "string",
+              "default": "employeeName",
+              "title": "Sortby"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "type": "string",
+              "default": "asc",
+              "title": "Sortorder"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-advances/{gl_code}/validate-settlement": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Pre-check: Settlement Credit vs Outstanding Balance",
+        "description": "Validates that a proposed settlement credit does not exceed the employee's outstanding advance (DR) balance. Returns 400 OVER_SETTLEMENT if it does. Call this before posting a settlement voucher to fast-fail on the client.",
+        "operationId": "validate_settlement_api_v1_account_master_ledger_employee_advances__gl_code__validate_settlement_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "creditAmount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": true,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                }
+              ],
+              "description": "Proposed credit amount to validate.",
+              "title": "Creditamount"
+            },
+            "description": "Proposed credit amount to validate."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-advances/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Advance Ledger Header",
+        "description": "Resolves the employee sub-ledger GL code (e.g. A3001001001-EMP-001) and returns the employee identity, active financial year, and opening balance.",
+        "operationId": "get_employee_advance_header_api_v1_account_master_ledger_employee_advances__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-advances/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Advance Ledger Entries",
+        "description": "Returns a paginated transaction grid for an employee advance sub-ledger. Supports date range, entry type (Payment/Receipt), and status filters.",
+        "operationId": "get_employee_advance_entries_api_v1_account_master_ledger_employee_advances__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Rows per page (max 200).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 200)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: Payment or Receipt.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: Payment or Receipt."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by journal entry status: DRAFT | SUBMITTED | APPROVED | POSTED.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by journal entry status: DRAFT | SUBMITTED | APPROVED | POSTED."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-advances/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Advance Ledger Footer",
+        "description": "Returns aggregated totals (total debit, total credit, closing balance) for an employee advance sub-ledger, avoiding client-side reduce on paginated data.",
+        "operationId": "get_employee_advance_footer_api_v1_account_master_ledger_employee_advances__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/reliever/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Reliever Expense Ledger Header",
+        "description": "Returns header metadata for the reliever expense ledger account X2002002001. This fixed expense account is used for temporary staff replacement payments.",
+        "operationId": "get_reliever_expense_header_api_v1_account_master_ledger_expense_reliever_header_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/ledger/expense/reliever/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Reliever Expense Ledger Entries",
+        "description": "Returns a paginated transaction grid for the reliever expense ledger X2002002001. Supports filtering by date range and reliever metadata.",
+        "operationId": "get_reliever_expense_entries_api_v1_account_master_ledger_expense_reliever_entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Rows per page (max 200).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 200)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this voucher date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this voucher date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this voucher date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this voucher date."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Search by reliever name, replaced employee, voucher number, narration, site, or customer.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Search by reliever name, replaced employee, voucher number, narration, site, or customer."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/reliever/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Reliever Expense Ledger Footer",
+        "description": "Returns aggregated totals for the reliever expense ledger account X2002002001, including total debit, total credit, and closing balance.",
+        "operationId": "get_reliever_expense_footer_api_v1_account_master_ledger_expense_reliever_footer_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/ledger/bank/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Bank Ledger Header",
+        "description": "Returns bank master metadata (bank name, account number, IFSC, branch, account type) plus active financial year and opening balance for the given A3004XXX GL code.",
+        "operationId": "get_bank_header_api_v1_account_master_ledger_bank__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/bank/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Bank Ledger Data Grid",
+        "description": "Returns a paginated bank transaction grid with continuous running balance. Page 1 always includes a synthetic opening-balance row as the first entry. EC: fromDate > toDate → 400. Missing counterparty → 'UNCATEGORIZED_LEDGER_ERROR'.",
+        "operationId": "get_bank_entries_api_v1_account_master_ledger_bank__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by ledger entry status: POSTED | RECONCILED.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by ledger entry status: POSTED | RECONCILED."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/bank/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Bank Ledger Footer",
+        "description": "Returns aggregated totals for the bank account: total debit (including opening balance), total credit, and closing balance. Avoids client-side reduce over thousands of rows.",
+        "operationId": "get_bank_footer_api_v1_account_master_ledger_bank__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/tds-receivable/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "TDS Receivable Ledger Header",
+        "description": "Returns the green title-header context for a TDS receivable GL account. Resolves account name, parent code, active financial year, and opening balance. **glCode must be a postable leaf within the A3006XXX range (e.g. A3006001). Folder code A3006 is rejected explicitly.**",
+        "operationId": "get_tds_header_api_v1_account_master_ledger_tds_receivable__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/tds-receivable/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "TDS Receivable Data Grid",
+        "description": "Returns the paginated 13-column TDS receivable grid. Client TAN/PAN/Name are bridged from the Commercial module metadata stored at posting time. Credit rows (ITR adjustments) carry null client fields. quarter filter accepts 1–4 (Indian FY: Q1=Apr-Jun, Q2=Jul-Sep, Q3=Oct-Dec, Q4=Jan-Mar).",
+        "operationId": "get_tds_entries_api_v1_account_master_ledger_tds_receivable__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "quarter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by Indian FY quarter: 1=Apr-Jun, 2=Jul-Sep, 3=Oct-Dec, 4=Jan-Mar.",
+              "title": "Quarter",
+              "type": "integer",
+              "maximum": 4,
+              "minimum": 1,
+              "nullable": true
+            },
+            "description": "Filter by Indian FY quarter: 1=Apr-Jun, 2=Jul-Sep, 3=Oct-Dec, 4=Jan-Mar."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/tds-receivable/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "TDS Receivable Footer / Summary",
+        "description": "Returns aggregated column totals for the TDS receivable grid: total gross invoice amount, total TDS debited, total credits (ITR adjustments), and closing running balance. Avoids client-side reduce over paginated rows.",
+        "operationId": "get_tds_footer_api_v1_account_master_ledger_tds_receivable__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/prepaid/{gl_code}/validate-amortization": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Pre-check: Amortization Credit vs Remaining Prepaid Balance",
+        "description": "Validates that a proposed amortization credit does not exceed the prepaid account's remaining asset balance (Total Debit − Total Credit). Returns 400 OVER_AMORTIZATION if it does. Pass jvDate to also enforce closed-period protection: returns 400 CLOSED_ACCOUNTING_PERIOD if the date falls in a closed FY. Call this before posting an amortization JV to fast-fail on the client.",
+        "operationId": "validate_prepaid_amortization_api_v1_account_master_ledger_prepaid__gl_code__validate_amortization_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "creditAmount",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": true,
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string",
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+                }
+              ],
+              "description": "Proposed amortization credit amount to validate.",
+              "title": "Creditamount"
+            },
+            "description": "Proposed amortization credit amount to validate."
+          },
+          {
+            "name": "jvDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Optional JV date; triggers closed-period check.",
+              "title": "Jvdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Optional JV date; triggers closed-period check."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/prepaid/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Prepaid Ledger Data Grid",
+        "description": "Returns a paginated chronological list of Purchase vouchers and Amortization JVs for a prepaid expense GL account. No per-row running balance is returned by design (see PRD §5.3). Supports date range, voucherType (Purchase | JV), and vendor filters.",
+        "operationId": "get_prepaid_entries_api_v1_account_master_ledger_prepaid__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "voucherType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by voucher type: 'Purchase' (PURCHASE_VOUCHER) or 'JV' (amortization JOURNAL_VOUCHER).",
+              "title": "Vouchertype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by voucher type: 'Purchase' (PURCHASE_VOUCHER) or 'JV' (amortization JOURNAL_VOUCHER)."
+          },
+          {
+            "name": "vendor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by vendor sub-ledger ID (numeric string, e.g. '42').",
+              "title": "Vendor",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by vendor sub-ledger ID (numeric string, e.g. '42')."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/prepaid/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Prepaid Ledger Footer / Summary",
+        "description": "Returns aggregated totals for a prepaid expense account without requiring client-side reduce over paginated rows: total debit (purchases), total credit (amortized to date), and remaining asset balance.",
+        "operationId": "get_prepaid_footer_api_v1_account_master_ledger_prepaid__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/sundry-debtors/{client_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Sundry Debtor Header",
+        "description": "Returns client identity metadata (name, GSTIN, PAN, credit limit, contact) plus opening balance and current outstanding for the given CLIENT sub-ledger code (e.g. D001). Returns 404 CLIENT_NOT_FOUND when the code does not map to any registered CLIENT sub-ledger.",
+        "operationId": "get_sundry_debtor_header_api_v1_account_master_ledger_sundry_debtors__client_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/sundry-debtors/{client_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Sundry Debtor Data Grid",
+        "description": "Returns a paginated AR tracker with the 13-column schema: date, voucher, entry type (Sales Invoice / Receipt Entry), debit, credit, running balance, narration, ref no (NEFT/UTR), cost center, site, state, approved by, and attachment bundle URL. Page 1 always prepends an Opening Balance row. EC: fromDate > toDate → 400. Missing spatial columns fall back to 'Unmapped'. EC-2: attachmentBundleUrl is null when no files are attached.",
+        "operationId": "get_sundry_debtor_entries_api_v1_account_master_ledger_sundry_debtors__client_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type label: 'Sales Invoice' | 'Receipt Entry' | 'Journal Entry'.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type label: 'Sales Invoice' | 'Receipt Entry' | 'Journal Entry'."
+          },
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Wildcard search across voucher number, narration, and ref no.",
+              "title": "Searchterm",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Wildcard search across voucher number, narration, and ref no."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/sundry-debtors/{client_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Sundry Debtor Footer / Summary",
+        "description": "Returns aggregated AR totals for a client: total billed (debits including OB), total received (credits), and closing outstanding balance. Avoids client-side reduce over paginated rows.",
+        "operationId": "get_sundry_debtor_footer_api_v1_account_master_ledger_sundry_debtors__client_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "client_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Client Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/gst-input/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "GST Input Ledger Header",
+        "description": "Returns the top-level GST Input account metadata, distinguishing whether the user is viewing CGST (A300701001), SGST (A300701002), or IGST (A300701003). **glCode must be a postable leaf within the A3007XXX range.** Folder code A3007 is rejected explicitly.",
+        "operationId": "get_gst_input_header_api_v1_account_master_ledger_gst_input__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/gst-input/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "GST Input Data Grid",
+        "description": "Returns the paginated 15-column GST Input tax tracking matrix. The four spatial columns (costCenter, customer, site, state) are sourced from the Commercial module; they fall back to 'Unmapped' when the Commercial bridge is offline. refNo is optional and may be null. searchTerm scans voucher number and counterparty. status filter: 'Posted' | 'Draft' | 'All'.",
+        "operationId": "get_gst_input_entries_api_v1_account_master_ledger_gst_input__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date (YYYY-MM-DD).",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date (YYYY-MM-DD).",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by approval state: 'Posted' | 'Draft' | 'All'. Defaults to All.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by approval state: 'Posted' | 'Draft' | 'All'. Defaults to All."
+          },
+          {
+            "name": "searchTerm",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Wildcard search across voucher number and counterparty name.",
+              "title": "Searchterm",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Wildcard search across voucher number and counterparty name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/gst-input/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "GST Input Footer / Summary",
+        "description": "Returns the mathematical rollups for GST tax offsetting: total debit (tax credit earned on purchases), total credit, and closing total tax asset balance. Avoids client-side reduce over the full entries grid.",
+        "operationId": "get_gst_input_footer_api_v1_account_master_ledger_gst_input__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/conveyance-payable/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Conveyance Payable Ledger Header",
+        "description": "Returns top-level liability metadata for a conveyance payable GL account (e.g. L2001001): account name, parent code, active financial year, and opening balance. **glCode must be a postable leaf LIABILITY account.** Folder-level codes are rejected with GL_NOT_POSTABLE. Non-liability accounts are rejected with GL_NOT_LIABILITY.",
+        "operationId": "get_conveyance_header_api_v1_account_master_ledger_conveyance_payable__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/conveyance-payable/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Conveyance Payable Data Grid",
+        "description": "Returns the paginated 17-column conveyance payable liability tracking matrix. Expense entries (CR) record approved travel claims; Payment entries (DR) record actual disbursements. claimId maps to the originating conveyance request ID (source_ref_no); '-' for Payment rows. period is formatted as 'May-24' (month the travel occurred). EC-1: attachmentBundleUrl is always null for Payment rows since bank payouts carry no expense receipts. status filter: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'.",
+        "operationId": "get_conveyance_entries_api_v1_account_master_ledger_conveyance_payable__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: 'expense' | 'payment' | 'All'.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: 'expense' | 'payment' | 'All'."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by status: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by status: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/conveyance-payable/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Conveyance Payable Footer / Summary",
+        "description": "Returns the macro rollups for the conveyance payable ledger: total payments made (sum of DR entries), total claims approved (sum of CR entries), total visit count (number of expense/CR entries), and closing outstanding liability. Avoids client-side reduce over paginated rows.",
+        "operationId": "get_conveyance_footer_api_v1_account_master_ledger_conveyance_payable__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/salary-liability/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Salary & Compliance Liability Header",
+        "description": "Returns top-level liability metadata for any of the 9 salary/statutory GL accounts (L2002001 = Salary Payable, L2002002 = PF Employer, L2002003 = ESIC Employer, L2002004 = LWF Employer, L2002005 = Leave Encashment, L2002006 = PF Employee, L2002007 = ESIC Employee, L2002008 = LWF Employee, L2002009 = PT Employee). **glCode must be a postable leaf within L2002001–L2002009.** Codes outside this range are rejected with GL_INVALID_RANGE.",
+        "operationId": "get_salary_liability_header_api_v1_account_master_ledger_salary_liability__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/salary-liability/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Salary & Compliance Liability Data Grid",
+        "description": "Returns the paginated 17-column salary/statutory liability tracking matrix. JV entries (CR) record payroll bookings that increase the liability. Payment entries (DR) record bank payouts that reduce the liability. batchSearch filters by batch/payroll-run identifier (partial match). referenceDoc is always null for Payment rows — the frontend must hide the attachment icon when null (spec §11.5). Hard page limit of 100 rows enforced to safely handle massive payroll batch payloads.",
+        "operationId": "get_salary_liability_entries_api_v1_account_master_ledger_salary_liability__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Rows per page (hard max 100 per spec §11.5).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (hard max 100 per spec §11.5)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date (YYYY-MM-DD).",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date (YYYY-MM-DD).",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "batchSearch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Partial match on batch/payroll-run ID (e.g. 'BATCH-991').",
+              "title": "Batchsearch",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Partial match on batch/payroll-run ID (e.g. 'BATCH-991')."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/tds-payable/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "TDS Payable Ledger Header",
+        "description": "Returns company-level TDS context: company name, TAN number, active financial year, and current Indian FY quarter. **glCode must be a postable leaf within the L2003XXX range (e.g. L2003001). Folder code L2003 is rejected explicitly.**",
+        "operationId": "get_tds_payable_header_api_v1_account_master_ledger_tds_payable__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/tds-payable/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "TDS Payable Data Grid",
+        "description": "Returns the paginated 23-column TDS payable tax matrix. tdsCredit (Green) rows record vendor invoices where TDS was held back. tdsDebit (Red) rows record challan payments made to the government. search scans across vendor name, invoice number, and voucher number.",
+        "operationId": "get_tds_payable_entries_api_v1_account_master_ledger_tds_payable__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Freeform scan across vendor name, invoice number, and voucher number.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Freeform scan across vendor name, invoice number, and voucher number."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/tds-payable/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "TDS Payable Footer / Summary",
+        "description": "Returns macro rollups for TDS payable: total TDS deducted from vendors (CR entries), total challan payments made to government (DR entries), outstanding TDS liability, section-wise breakdown (194J / 194C), most common section, average TDS per transaction. Avoids client-side reduce over paginated rows.",
+        "operationId": "get_tds_payable_footer_api_v1_account_master_ledger_tds_payable__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/salary-liability/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Salary & Compliance Liability Footer",
+        "description": "Returns macro rollups for a salary/statutory liability account without requiring client-side reduce over thousands of payroll rows: totalPayable (sum of all JV credits = total liability booked), pendingPayments (totalPayable minus bank payouts = outstanding liability), closingBalance (same as pendingPayments), and totalTransactions count.",
+        "operationId": "get_salary_liability_footer_api_v1_account_master_ledger_salary_liability__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-reliever/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Reliever Account Ledger Header",
+        "description": "Returns top-level liability metadata for an employee reliever GL account (e.g. L2001002): account name, parent code, active financial year, and opening balance. **glCode must be a postable leaf LIABILITY account.** Folder-level codes are rejected with GL_NOT_POSTABLE. Non-liability accounts are rejected with GL_NOT_LIABILITY.",
+        "operationId": "get_employee_reliever_header_api_v1_account_master_ledger_employee_reliever__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-reliever/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Reliever Account Data Grid",
+        "description": "Returns the paginated 17-column employee reliever liability tracking matrix. Expense entries (CR) record approved reliever claims; Payment entries (DR) record actual disbursements. claimId maps to the originating relief claim ID (source_ref_no); '-' for Payment rows. period is formatted as 'Jun-24' (month the relieving duties occurred). EC-1: attachmentBundleUrl is always null for Payment rows. status filter: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'.",
+        "operationId": "get_employee_reliever_entries_api_v1_account_master_ledger_employee_reliever__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: 'expense' | 'payment' | 'All'.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: 'expense' | 'payment' | 'All'."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by status: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by status: 'Posted' (approved claims) | 'Paid' (disbursed) | 'All'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/employee-reliever/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Employee Reliever Account Footer / Summary",
+        "description": "Returns the macro rollups for the employee reliever ledger: total payments made (sum of DR entries), total claims approved (sum of CR entries), and closing outstanding liability. Avoids client-side reduce over paginated rows.",
+        "operationId": "get_employee_reliever_footer_api_v1_account_master_ledger_employee_reliever__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/vendor/{vendorCode}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Unified Vendor Ledger Header",
+        "description": "Returns vendor identity (name, GSTIN, PAN, TDS section, payment terms), opening balance, current outstanding, and summary totals for a L2005 vendor. vendorCode must be a VENDOR sub-ledger GL code (e.g. L2005_001). Returns 404 VENDOR_NOT_FOUND when the code does not map to any registered vendor.",
+        "operationId": "get_vendor_header_api_v1_account_master_ledger_vendor__vendorCode__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vendorCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vendorcode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/vendor/{vendorCode}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Unified Vendor Ledger Data Grid",
+        "description": "Returns the paginated 16-column vendor matrix showing all invoices (CR) and payments (DR) for a vendor. entryType filter: 'Invoice' | 'Payment'. category filter: 'HK Materials' | 'Fixed Assets' | 'Uniforms' | 'Rent' — automatically restricts to invoice rows and matches by counterparty GL code prefix. search scans voucher number, narration, and invoice reference.",
+        "operationId": "get_vendor_entries_api_v1_account_master_ledger_vendor__vendorCode__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vendorCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vendorcode"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Wildcard search across voucher number, narration, and invoice ref.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Wildcard search across voucher number, narration, and invoice ref."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: 'Invoice' | 'Payment'.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: 'Invoice' | 'Payment'."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by journal status: POSTED | APPROVED | SUBMITTED | DRAFT.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by journal status: POSTED | APPROVED | SUBMITTED | DRAFT."
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by expense category (Invoice rows only): 'HK Materials' | 'Fixed Assets' | 'Uniforms' | 'Rent'.",
+              "title": "Category",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by expense category (Invoice rows only): 'HK Materials' | 'Fixed Assets' | 'Uniforms' | 'Rent'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/vendor/{vendorCode}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Unified Vendor Ledger Footer / Summary",
+        "description": "Returns aggregated totals and category breakdown for a vendor: totalDebit (payments), totalCredit (invoices), closingBalance, and transactionCategoryBreakdown split by HK Materials / Fixed Assets / Uniforms / Rent. All category sums are derived from counterparty GL code prefixes — no client-side loop-math required.",
+        "operationId": "get_vendor_footer_api_v1_account_master_ledger_vendor__vendorCode__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vendorCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Vendorcode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/statutory-liability/{glCode}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Statutory GST Payable Header",
+        "description": "Returns GST metadata for a statutory liability account. **glCode must be L3001 (CGST), L3002 (SGST), or L3003 (IGST).** Returns the ledger name, GST type, fixed rate, opening balance, and current outstanding liability balance.",
+        "operationId": "get_statutory_gst_header_api_v1_account_master_ledger_statutory_liability__glCode__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "glCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Glcode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/statutory-liability/{glCode}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Statutory GST Payable Data Grid",
+        "description": "Returns the paginated 13-column GST tax matrix for a statutory liability account. Credit entries (Journal) are triggered by sales invoices; debit entries (Payment) are triggered by government challan remittances. taxableAmount is the pre-GST revenue base derived from the ledger amount and the fixed rate. search scans voucher number, narration, and invoice number.",
+        "operationId": "get_statutory_gst_entries_api_v1_account_master_ledger_statutory_liability__glCode__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "glCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Glcode"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Wildcard search across voucher number, narration, and invoice number.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Wildcard search across voucher number, narration, and invoice number."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/statutory-liability/{glCode}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Statutory GST Payable Footer / Summary",
+        "description": "Returns aggregated totals for a GST statutory liability account: totalDebit (challan payments to government), totalCredit (invoices booked), outstandingLiability (tax still owed to government), and transactionCount.",
+        "operationId": "get_statutory_gst_footer_api_v1_account_master_ledger_statutory_liability__glCode__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "glCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Glcode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/revenue/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Revenue Ledger Header",
+        "description": "Returns the title-header block for a Direct Income GL account in the R1001XXX range. Resolves the human-readable ledger name, active financial year, current period, and GST applicability flag. **Special case: R1001002 (Exempt) returns gstApplicable=false**, which downstream components use to suppress input-tax calculation blocks. All other R1001XXX codes return gstApplicable=true. Folder codes and non-REVENUE accounts are rejected.",
+        "operationId": "get_revenue_header_api_v1_account_master_ledger_revenue__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/revenue/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Revenue Ledger Data Grid",
+        "description": "Returns the paginated 16-column income tracking matrix for a Direct Income GL account. Credit entries (CR) represent recognized income; Debit entries (DR) represent reversals or refunds. The balance column is formatted as '850000.00 CR' by default. entryType filter accepts: 'Sales Invoice' | 'Credit Note' | 'Debit Note' | 'Journal Entry'. search scans voucher number and customer name.",
+        "operationId": "get_revenue_entries_api_v1_account_master_ledger_revenue__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date (YYYY-MM-DD).",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date (YYYY-MM-DD).",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: 'Sales Invoice' | 'Credit Note' | 'Debit Note' | 'Journal Entry'.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: 'Sales Invoice' | 'Credit Note' | 'Debit Note' | 'Journal Entry'."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Wildcard search across voucher number and customer name.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Wildcard search across voucher number and customer name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/revenue/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Revenue Ledger Footer / Summary",
+        "description": "Returns pre-compiled income rollups for a Direct Income GL account: totalCredit (income recognized), totalDebit (reversals/refunds), netRevenue (credit minus debit), transactionCount, and avgTransactionValue. Avoids client-side reduce over the full paginated entries grid.",
+        "operationId": "get_revenue_footer_api_v1_account_master_ledger_revenue__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/internal/{gl_code}/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Internal Expense Ledger Header",
+        "description": "Returns the green dashboard header for a unified internal expense account. Supported GL codes: X1001002001 (Travel), X1001002002 (Hotel Accommodation), X1001002003 (Parking Charges), X1001003001 (Food & Refreshment), X2001002002 (Branch Office Rent). Returns 400 UNSUPPORTED_GL_CODE for any other code.",
+        "operationId": "get_internal_expense_header_api_v1_account_master_ledger_expense_internal__gl_code__header_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/internal/{gl_code}/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Internal Expense Ledger Data Grid",
+        "description": "Returns the paginated 17-column internal expense matrix for a supported GL code. Each row includes employee nesting (name + id), settlement reference, cost center, site, customer, state, attachment count, and status. Supports date range, search (voucher, narration, employee, site), and cost-center filters.",
+        "operationId": "get_internal_expense_entries_api_v1_account_master_ledger_expense_internal__gl_code__entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Search across voucher number, narration, employee name, site, customer, and settlement ref.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Search across voucher number, narration, employee name, site, customer, and settlement ref."
+          },
+          {
+            "name": "costCenter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by cost center name (partial match).",
+              "title": "Costcenter",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by cost center name (partial match)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Rent Expense (X2001002002) only: filter by status — 'Posted' | 'Approved' | 'Reversed' | 'All'.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Rent Expense (X2001002002) only: filter by status — 'Posted' | 'Approved' | 'Reversed' | 'All'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/internal/{gl_code}/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Internal Expense Ledger Footer",
+        "description": "Returns aggregated totals for the internal expense account: total debit (expenses incurred), total credit (reversals), and closing balance. All values formatted as Indian Rupee strings. For Rent Expense (X2001002002), also accepts fromDate/toDate/costCenter/site/status filters to compute dynamic totals matching the filtered entries.",
+        "operationId": "get_internal_expense_footer_api_v1_account_master_ledger_expense_internal__gl_code__footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "gl_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Gl Code"
+            }
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Rent Expense only: filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Rent Expense only: filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Rent Expense only: filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Rent Expense only: filter entries on or before this date."
+          },
+          {
+            "name": "costCenter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Rent Expense only: filter by cost center name (partial match).",
+              "title": "Costcenter",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Rent Expense only: filter by cost center name (partial match)."
+          },
+          {
+            "name": "site",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Rent Expense only: filter by site name (partial match).",
+              "title": "Site",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Rent Expense only: filter by site name (partial match)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Rent Expense only: filter by status — 'Posted' | 'Approved' | 'Reversed' | 'All'.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Rent Expense only: filter by status — 'Posted' | 'Approved' | 'Reversed' | 'All'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/hk-materials/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "HK Materials Expense Header & Summary",
+        "description": "Returns account metadata and 4 summary cards for the HK Materials expense account X1001004001: Total Expenses (sum of DR), Total Reversals (sum of CR), Net Expense, and Transaction Count. Returns 404 GL_NOT_FOUND if the account does not exist in the chart of accounts.",
+        "operationId": "get_hk_materials_header_api_v1_account_master_ledger_expense_hk_materials_header_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/ledger/expense/hk-materials/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "HK Materials Expense Data Grid",
+        "description": "Returns the paginated 13-column expense matrix for HK Materials (X1001004001). Each row maps an expense entry to its vendor name, invoice number, cost center, customer, site, and state. entryType filter accepts: Expense | Reversal | Journal. vendorName filter applies a partial match on the vendor sub-ledger name. Totals (totalDebit, totalCredit, closingBalance) are computed over all matched rows — not just the current page.",
+        "operationId": "get_hk_materials_entries_api_v1_account_master_ledger_expense_hk_materials_entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "description": "Rows per page (max 500).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 500)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date (YYYY-MM-DD).",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date (YYYY-MM-DD).",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Search across voucher number, narration, invoice number, vendor, customer, site, state.",
+              "title": "Search",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Search across voucher number, narration, invoice number, vendor, customer, site, state."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: Expense | Reversal | Journal.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: Expense | Reversal | Journal."
+          },
+          {
+            "name": "vendorName",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by vendor name (partial match, case-insensitive).",
+              "title": "Vendorname",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by vendor name (partial match, case-insensitive)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/salary-wages/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Salary & Wages Expense Header",
+        "description": "Returns static top-level metadata for the Salary & Wages Direct Expense account (X2001001001): GL code, account name, account type, active financial year, and opening balance. Opening balance is null when no opening entry exists.",
+        "operationId": "get_salary_wages_header_api_v1_account_master_ledger_expense_salary_wages_header_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/ledger/expense/salary-wages/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Salary & Wages Expense Data Grid",
+        "description": "Returns the paginated 16-column payroll execution matrix for the Salary & Wages Expense account (X2001001001). Each row maps a payroll JV or payment to its counterparty liability ledger (e.g. SALARY PAYABLE L2002001). Filter by department (partial match on Employee.department) or costCenter (partial match on CostCenter name). Date range uses startDate / endDate (YYYY-MM-DD).",
+        "operationId": "get_salary_wages_entries_api_v1_account_master_ledger_expense_salary_wages_entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Rows per page (max 100).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 100)."
+          },
+          {
+            "name": "department",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by department (partial match).",
+              "title": "Department",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by department (partial match)."
+          },
+          {
+            "name": "costCenter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by cost center name (partial match).",
+              "title": "Costcenter",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by cost center name (partial match)."
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Include entries on or after this date (YYYY-MM-DD).",
+              "title": "Startdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Include entries on or after this date (YYYY-MM-DD)."
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Include entries on or before this date (YYYY-MM-DD).",
+              "title": "Enddate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Include entries on or before this date (YYYY-MM-DD)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/salary-wages/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Salary & Wages Expense Footer",
+        "description": "Returns the three summary tiles for the Salary & Wages Expense account: closing balance (debit total minus credit total), total transaction count, total expense (sum of all DR entries), and total credit (sum of all CR reversals).",
+        "operationId": "get_salary_wages_footer_api_v1_account_master_ledger_expense_salary_wages_footer_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/ledger/expense/conveyance/header": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Conveyance Expense Ledger Header",
+        "description": "Returns top-level operating expense metadata, period analytics, and opening balance for the branch conveyance expense account (X2001003).",
+        "operationId": "get_conveyance_expense_header_api_v1_account_master_ledger_expense_conveyance_header_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/account-master/ledger/expense/conveyance/entries": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Conveyance Expense Ledger Data Grid",
+        "description": "Returns the paginated conveyance expense tracking matrix for X2001003. Debit rows (Expense) record approved travel claims; credit rows (Settlement) record claim reversals/corrections. Page 1 always includes a synthetic opening-balance row unless entryType excludes it.",
+        "operationId": "get_conveyance_expense_entries_api_v1_account_master_ledger_expense_conveyance_entries_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Page number (1-based).",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Page number (1-based)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Rows per page (max 200).",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Rows per page (max 200)."
+          },
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "entryType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by entry type: 'expense' | 'settlement' | 'opening' | 'All'.",
+              "title": "Entrytype",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by entry type: 'expense' | 'settlement' | 'opening' | 'All'."
+          },
+          {
+            "name": "costCenter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by cost center code.",
+              "title": "Costcenter",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by cost center code."
+          },
+          {
+            "name": "employee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by employee ID or name search term.",
+              "title": "Employee",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by employee ID or name search term."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by status: 'Posted' | 'Reversed' | 'All'.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by status: 'Posted' | 'Reversed' | 'All'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account-master/ledger/expense/conveyance/footer": {
+      "get": {
+        "tags": [
+          "Fixed Asset Ledger"
+        ],
+        "summary": "Conveyance Expense Ledger Footer / Summary",
+        "description": "Returns macro rollups for the conveyance expense account (X2001003): total debit (expenses booked), total credit (reversals/adjustments), net expense amount, closing balance, total claims processed, and total reversals. Accepts the same filters as the entries endpoint to compute dynamic totals matching the filtered result set.",
+        "operationId": "get_conveyance_expense_footer_api_v1_account_master_ledger_expense_conveyance_footer_get",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fromDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or after this date.",
+              "title": "Fromdate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or after this date."
+          },
+          {
+            "name": "toDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter entries on or before this date.",
+              "title": "Todate",
+              "type": "string",
+              "format": "date",
+              "nullable": true
+            },
+            "description": "Filter entries on or before this date."
+          },
+          {
+            "name": "costCenter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by cost center code.",
+              "title": "Costcenter",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by cost center code."
+          },
+          {
+            "name": "employee",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by employee ID or name search term.",
+              "title": "Employee",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by employee ID or name search term."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "description": "Filter by status: 'Posted' | 'Reversed' | 'All'.",
+              "title": "Status",
+              "type": "string",
+              "nullable": true
+            },
+            "description": "Filter by status: 'Posted' | 'Reversed' | 'All'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/account-master/health": {
+      "get": {
+        "summary": "Health Check",
+        "operationId": "health_check_account_master_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiResponse": {
+        "properties": {
+          "responseId": {
+            "type": "string",
+            "title": "Responseid"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          },
+          "results": {
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "title": "ApiResponse"
+      },
+      "CreateAccountRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "parentCode": {
+            "type": "string",
+            "title": "Parentcode",
+            "description": "gl_code of the parent account"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "FOLDER",
+              "SUBFOLDER",
+              "SUB_SUBFOLDER",
+              "ACCOUNT"
+            ],
+            "title": "Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "parentCode",
+          "type"
+        ],
+        "title": "CreateAccountRequest"
+      },
+      "CreateEmployeeRequest": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Last Name"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "profile_photo_url": {
+            "title": "Profile Photo Url",
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "department": {
+            "title": "Department",
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "employment_type": {
+            "type": "string",
+            "enum": [
+              "FULL_TIME",
+              "PART_TIME",
+              "CONTRACT",
+              "INTERN"
+            ],
+            "title": "Employment Type",
+            "default": "FULL_TIME"
+          },
+          "joining_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Joining Date"
+          },
+          "exit_date": {
+            "title": "Exit Date",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "basic_salary": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "title": "Basic Salary",
+            "default": "0"
+          },
+          "bank_account_no": {
+            "title": "Bank Account No",
+            "type": "string",
+            "maxLength": 50,
+            "nullable": true
+          },
+          "bank_name": {
+            "title": "Bank Name",
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "ifsc_code": {
+            "title": "Ifsc Code",
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "cost_center_id": {
+            "title": "Cost Center Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "site_id": {
+            "title": "Site Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "branch_id": {
+            "title": "Branch Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 6,
+            "title": "Password"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Region"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "email",
+          "joining_date",
+          "password",
+          "region"
+        ],
+        "title": "CreateEmployeeRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "UpdateAccountRequest": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string",
+            "maxLength": 150,
+            "minLength": 1,
+            "nullable": true
+          },
+          "type": {
+            "title": "Type",
+            "type": "string",
+            "enum": [
+              "ROOT",
+              "FOLDER",
+              "SUBFOLDER",
+              "SUB_SUBFOLDER",
+              "ACCOUNT"
+            ],
+            "nullable": true
+          },
+          "parentCode": {
+            "title": "Parentcode",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "title": "UpdateAccountRequest"
+      },
+      "UpdateEmployeeRequest": {
+        "properties": {
+          "first_name": {
+            "title": "First Name",
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "nullable": true
+          },
+          "last_name": {
+            "title": "Last Name",
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "nullable": true
+          },
+          "email": {
+            "title": "Email",
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "phone": {
+            "title": "Phone",
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "profile_photo_url": {
+            "title": "Profile Photo Url",
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "department": {
+            "title": "Department",
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "employment_type": {
+            "title": "Employment Type",
+            "type": "string",
+            "enum": [
+              "FULL_TIME",
+              "PART_TIME",
+              "CONTRACT",
+              "INTERN"
+            ],
+            "nullable": true
+          },
+          "joining_date": {
+            "title": "Joining Date",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "exit_date": {
+            "title": "Exit Date",
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "basic_salary": {
+            "title": "Basic Salary",
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string",
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              }
+            ],
+            "nullable": true
+          },
+          "bank_account_no": {
+            "title": "Bank Account No",
+            "type": "string",
+            "maxLength": 50,
+            "nullable": true
+          },
+          "bank_name": {
+            "title": "Bank Name",
+            "type": "string",
+            "maxLength": 100,
+            "nullable": true
+          },
+          "ifsc_code": {
+            "title": "Ifsc Code",
+            "type": "string",
+            "maxLength": 20,
+            "nullable": true
+          },
+          "cost_center_id": {
+            "title": "Cost Center Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "site_id": {
+            "title": "Site Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "branch_id": {
+            "title": "Branch Id",
+            "type": "integer",
+            "nullable": true
+          },
+          "password": {
+            "title": "Password",
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 6,
+            "nullable": true
+          },
+          "region": {
+            "title": "Region",
+            "type": "string",
+            "maxLength": 50,
+            "nullable": true
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "type": "object",
+        "title": "UpdateEmployeeRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Paste access_token from the auth/login response."
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "https://dev-int.ismart.org/legacy",
+      "description": "Legacy (dev-int, namespace legacy)"
+    },
+    {
+      "url": "http://localhost:8002",
+      "description": "Local"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a44c627c-b5cd-4ed8-ba0c-52e1340f2d4c",
     "name": "SmartERP - Account Master",
-    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: http://localhost:8002  (override {{base_url}} for staging/prod)\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: https://dev-int.ismart.org/legacy  (legacy namespace; for local dev use http://localhost:8002)  (override {{base_url}} for staging/prod)\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json\n\nLogin: only employees with designation 'Account Manager' can log in (e.g. am@erp.local / Test@123). Other roles such as OE get 403 'Access restricted to Account Managers only' by design.\nAll API routes are under /api/v1/account-master/*.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,11 +16,11 @@
     },
     {
       "key": "email",
-      "value": "admin@smart.com"
+      "value": "am@erp.local"
     },
     {
       "key": "password",
-      "value": "admin"
+      "value": "Test@123"
     },
     {
       "key": "lastAccountId",
@@ -143,12 +143,13 @@
           "request": {
             "method": "POST",
             "url": {
-              "raw": "{{base_url}}/api/account-master/auth/login",
+              "raw": "{{base_url}}/api/v1/account-master/auth/login",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "auth",
                 "login"
@@ -198,12 +199,13 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts/summary",
+              "raw": "{{base_url}}/api/v1/account-master/accounts/summary",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts",
                 "summary"
@@ -235,12 +237,13 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts/types",
+              "raw": "{{base_url}}/api/v1/account-master/accounts/types",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts",
                 "types"
@@ -272,12 +275,13 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts/generate-code",
+              "raw": "{{base_url}}/api/v1/account-master/accounts/generate-code",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts",
                 "generate-code"
@@ -321,12 +325,13 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts",
+              "raw": "{{base_url}}/api/v1/account-master/accounts",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts"
               ],
@@ -409,12 +414,13 @@
           "request": {
             "method": "POST",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts",
+              "raw": "{{base_url}}/api/v1/account-master/accounts",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts"
               ]
@@ -464,12 +470,13 @@
           "request": {
             "method": "PUT",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts/{{lastAccountId}}",
+              "raw": "{{base_url}}/api/v1/account-master/accounts/{{lastAccountId}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts",
                 "{{lastAccountId}}"
@@ -514,12 +521,13 @@
           "request": {
             "method": "DELETE",
             "url": {
-              "raw": "{{base_url}}/api/account-master/accounts/{{lastAccountId}}",
+              "raw": "{{base_url}}/api/v1/account-master/accounts/{{lastAccountId}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "account-master",
                 "accounts",
                 "{{lastAccountId}}"
@@ -560,14 +568,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/fixed-assets/{{fixedAssetGl}}/summary",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/{{fixedAssetGl}}/summary",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "fixed-assets",
                     "{{fixedAssetGl}}",
@@ -611,14 +619,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/fixed-assets/{{fixedAssetGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/{{fixedAssetGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "fixed-assets",
                     "{{fixedAssetGl}}",
@@ -707,14 +715,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/fixed-assets/entries/{{fixedAssetEntryId}}/details",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/entries/{{fixedAssetEntryId}}/details",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "fixed-assets",
                     "entries",
@@ -753,14 +761,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/validate-settlement",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/validate-settlement",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-advances",
                     "{{employeeGl}}",
@@ -799,14 +807,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-advances",
                     "{{employeeGl}}",
@@ -870,14 +878,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-advances",
                     "{{employeeGl}}",
@@ -909,14 +917,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-advances/{{employeeGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-advances",
                     "{{employeeGl}}",
@@ -953,14 +961,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/reliever/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/reliever/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "reliever",
@@ -992,14 +1000,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/reliever/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/reliever/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "reliever",
@@ -1058,14 +1066,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/reliever/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/reliever/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "reliever",
@@ -1102,14 +1110,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/bank/{{bankGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/bank/{{bankGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "bank",
                     "{{bankGl}}",
@@ -1141,14 +1149,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/bank/{{bankGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/bank/{{bankGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "bank",
                     "{{bankGl}}",
@@ -1207,14 +1215,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/bank/{{bankGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/bank/{{bankGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "bank",
                     "{{bankGl}}",
@@ -1251,14 +1259,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/tds-receivable/{{tdsReceivableGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-receivable/{{tdsReceivableGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "tds-receivable",
                     "{{tdsReceivableGl}}",
@@ -1290,14 +1298,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/tds-receivable/{{tdsReceivableGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-receivable/{{tdsReceivableGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "tds-receivable",
                     "{{tdsReceivableGl}}",
@@ -1356,14 +1364,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/tds-receivable/{{tdsReceivableGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-receivable/{{tdsReceivableGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "tds-receivable",
                     "{{tdsReceivableGl}}",
@@ -1400,14 +1408,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/prepaid/{{prepaidGl}}/validate-amortization",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/validate-amortization",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "prepaid",
                     "{{prepaidGl}}",
@@ -1451,14 +1459,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/prepaid/{{prepaidGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "prepaid",
                     "{{prepaidGl}}",
@@ -1522,14 +1530,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/prepaid/{{prepaidGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "prepaid",
                     "{{prepaidGl}}",
@@ -1566,14 +1574,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/sundry-debtors/{{clientCode}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/sundry-debtors/{{clientCode}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "sundry-debtors",
                     "{{clientCode}}",
@@ -1605,14 +1613,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/sundry-debtors/{{clientCode}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/sundry-debtors/{{clientCode}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "sundry-debtors",
                     "{{clientCode}}",
@@ -1676,14 +1684,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/sundry-debtors/{{clientCode}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/sundry-debtors/{{clientCode}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "sundry-debtors",
                     "{{clientCode}}",
@@ -1720,14 +1728,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/gst-input/{{gstInputGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/gst-input/{{gstInputGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "gst-input",
                     "{{gstInputGl}}",
@@ -1759,14 +1767,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/gst-input/{{gstInputGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/gst-input/{{gstInputGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "gst-input",
                     "{{gstInputGl}}",
@@ -1830,14 +1838,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/gst-input/{{gstInputGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/gst-input/{{gstInputGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "gst-input",
                     "{{gstInputGl}}",
@@ -1874,14 +1882,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/conveyance-payable/{{conveyanceGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/conveyance-payable/{{conveyanceGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "conveyance-payable",
                     "{{conveyanceGl}}",
@@ -1913,14 +1921,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/conveyance-payable/{{conveyanceGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/conveyance-payable/{{conveyanceGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "conveyance-payable",
                     "{{conveyanceGl}}",
@@ -1984,14 +1992,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/conveyance-payable/{{conveyanceGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/conveyance-payable/{{conveyanceGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "conveyance-payable",
                     "{{conveyanceGl}}",
@@ -2028,14 +2036,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/salary-liability/{{salaryLiabGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/salary-liability/{{salaryLiabGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "salary-liability",
                     "{{salaryLiabGl}}",
@@ -2067,14 +2075,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/salary-liability/{{salaryLiabGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/salary-liability/{{salaryLiabGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "salary-liability",
                     "{{salaryLiabGl}}",
@@ -2133,14 +2141,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/salary-liability/{{salaryLiabGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/salary-liability/{{salaryLiabGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "salary-liability",
                     "{{salaryLiabGl}}",
@@ -2177,14 +2185,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/tds-payable/{{tdsPayableGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-payable/{{tdsPayableGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "tds-payable",
                     "{{tdsPayableGl}}",
@@ -2216,14 +2224,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/tds-payable/{{tdsPayableGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-payable/{{tdsPayableGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "tds-payable",
                     "{{tdsPayableGl}}",
@@ -2272,14 +2280,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/tds-payable/{{tdsPayableGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-payable/{{tdsPayableGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "tds-payable",
                     "{{tdsPayableGl}}",
@@ -2316,14 +2324,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-reliever/{{relieverGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-reliever/{{relieverGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-reliever",
                     "{{relieverGl}}",
@@ -2355,14 +2363,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-reliever/{{relieverGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-reliever/{{relieverGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-reliever",
                     "{{relieverGl}}",
@@ -2426,14 +2434,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/employee-reliever/{{relieverGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-reliever/{{relieverGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "employee-reliever",
                     "{{relieverGl}}",
@@ -2470,14 +2478,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/vendor/{{vendorCode}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/vendor/{{vendorCode}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "vendor",
                     "{{vendorCode}}",
@@ -2509,14 +2517,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/vendor/{{vendorCode}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/vendor/{{vendorCode}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "vendor",
                     "{{vendorCode}}",
@@ -2590,14 +2598,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/vendor/{{vendorCode}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/vendor/{{vendorCode}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "vendor",
                     "{{vendorCode}}",
@@ -2634,14 +2642,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/statutory-liability/{{gstPayableGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/statutory-liability/{{gstPayableGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "statutory-liability",
                     "{{gstPayableGl}}",
@@ -2673,14 +2681,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/statutory-liability/{{gstPayableGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/statutory-liability/{{gstPayableGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "statutory-liability",
                     "{{gstPayableGl}}",
@@ -2729,14 +2737,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/statutory-liability/{{gstPayableGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/statutory-liability/{{gstPayableGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "statutory-liability",
                     "{{gstPayableGl}}",
@@ -2773,14 +2781,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/revenue/{{revenueGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/revenue/{{revenueGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "revenue",
                     "{{revenueGl}}",
@@ -2812,14 +2820,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/revenue/{{revenueGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/revenue/{{revenueGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "revenue",
                     "{{revenueGl}}",
@@ -2883,14 +2891,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/revenue/{{revenueGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/revenue/{{revenueGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "revenue",
                     "{{revenueGl}}",
@@ -2927,14 +2935,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/internal/{{internalExpGl}}/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/internal/{{internalExpGl}}/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "internal",
@@ -2967,14 +2975,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/internal/{{internalExpGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/internal/{{internalExpGl}}/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "internal",
@@ -3039,14 +3047,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/internal/{{internalExpGl}}/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/internal/{{internalExpGl}}/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "internal",
@@ -3084,14 +3092,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/hk-materials/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/hk-materials/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "hk-materials",
@@ -3123,14 +3131,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/hk-materials/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/hk-materials/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "hk-materials",
@@ -3204,14 +3212,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/salary-wages/header",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/salary-wages/header",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "salary-wages",
@@ -3243,14 +3251,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/salary-wages/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/salary-wages/entries",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "salary-wages",
@@ -3314,14 +3322,14 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/master/ledger/expense/salary-wages/footer",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/salary-wages/footer",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "api",
                     "v1",
-                    "master",
+                    "account-master",
                     "ledger",
                     "expense",
                     "salary-wages",
