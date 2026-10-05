@@ -406,7 +406,7 @@ async def seed_fixed_assets(db) -> None:
 
     # -- JE5: Dell laptop purchase ----------------------------------------
     # PURCHASE_VOUCHER PUR/MH01/2425/0001   DR 50,000 = CR 50,000
-    #   L15  acc=9  (A1001001 Dell laptops)  DR  50,000
+    #   L15  acc=8  (A1001 FA computers)     DR  50,000
     #   L16  acc=18 (HDFC Bank)              CR  50,000
     # HDFC Bank running after L16: 77,000 (from L11) - 50,000 = 27,000
     r = await db.execute(text("""
@@ -434,7 +434,7 @@ async def seed_fixed_assets(db) -> None:
     # -- Journal lines for JE5 --------------------------------------------
     lines = [
         # (id, je_id, acc_id, entry_type, amount,      narration)
-        (15, 5,  9, "DR", "50000.00", "Dell laptops — 5 units × ₹10,000"),
+        (15, 5,  8, "DR", "50000.00", "Dell laptops — 5 units × ₹10,000"),
         (16, 5, 18, "CR", "50000.00", "HDFC Bank — payment to Dell India"),
     ]
     for lid, je_id, acc_id, etype, amount, narr in lines:
@@ -454,12 +454,12 @@ async def seed_fixed_assets(db) -> None:
     await db.flush()
 
     # -- Ledger entries for JE5 -------------------------------------------
-    # Dell laptops (acc=9): first transaction -> running = 50,000
+    # FA computers (acc=8): first transaction -> running = 50,000
     # HDFC Bank (acc=18):   previous running was 77,000 -> 77,000 - 50,000 = 27,000
     ledger_rows = [
         # (id, acc_id, je_id, jl_id, cpty_acc_id, etype,  amount,     date,          running,     fy)
-        (15,  9, 5, 15, 18, "DR", "50000.00", "2025-04-10", "50000.00", 1),
-        (16, 18, 5, 16,  9, "CR", "50000.00", "2025-04-10", "27000.00", 1),
+        (15,  8, 5, 15, 18, "DR", "50000.00", "2025-04-10", "50000.00", 1),
+        (16, 18, 5, 16,  8, "CR", "50000.00", "2025-04-10", "27000.00", 1),
     ]
     for (lid, acc_id, je_id, jl_id, cpty, etype, amount, vdate, running, fy_id) in ledger_rows:
         r = await db.execute(text("""
@@ -481,8 +481,8 @@ async def seed_fixed_assets(db) -> None:
     await db.flush()
 
     # -- fixed_assets row -------------------------------------------------
-    # asset_category_id=2  (seeded by migration 0009: account_id=9, 10% SLM, 10 yrs)
-    # journal_entry_id=5, ledger_entry_id=15 (the DR line on Dell laptops)
+    # asset_category_id=1  (seeded by migration 0009: account_id=8 A1001, 40% WDV)
+    # journal_entry_id=5, ledger_entry_id=15 (the DR line on FA computers)
     r = await db.execute(text("""
         INSERT INTO account_master.fixed_assets
             (id, entry_uuid, account_id, asset_category_id,
@@ -492,7 +492,7 @@ async def seed_fixed_assets(db) -> None:
              purchase_value, accumulated_dep, net_book_value,
              data_completeness, is_reversed, created_at, updated_at)
         VALUES
-            (1, gen_random_uuid(), 9, 2,
+            (1, gen_random_uuid(), 8, 1,
              5, 15,
              'DLAP-001', 'ACTIVE', 'Dell India Pvt Ltd',
              NULL, 1, 1, 'Maharashtra',
@@ -500,7 +500,7 @@ async def seed_fixed_assets(db) -> None:
              'FULL', false, now(), now())
         ON CONFLICT DO NOTHING
     """))
-    print(f"  {'add ' if r.rowcount else 'skip'}  fixed_asset DLAP-001  (Dell laptops, acc=9, JE5)")
+    print(f"  {'add ' if r.rowcount else 'skip'}  fixed_asset DLAP-001  (Dell laptops, acc=8, JE5)")
 
     await db.execute(text(
         "SELECT setval(pg_get_serial_sequence('account_master.fixed_assets','id'),"

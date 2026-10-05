@@ -28,7 +28,7 @@ COLLECTION_VARIABLES = [
     {"key": "lastAccountCode",  "value": ""},
     {"key": "lastParentCode",   "value": "A"},
     # Ledger GL codes (sample defaults for testing)
-    {"key": "fixedAssetGl",     "value": "A1001001"},
+    {"key": "fixedAssetGl",     "value": "A1001"},
     {"key": "employeeGl",       "value": "A3005001"},
     {"key": "bankGl",           "value": "A3004001"},
     {"key": "tdsReceivableGl",  "value": "A3006001"},

@@ -40,9 +40,9 @@ async def check():
             for row in r4:
                 print(f"  id={row[0]}  {row[1]}  {row[2]}  {row[3]}")
 
-            print("\n=== ledger_entries for account_id=9 (Dell laptops) ===")
+            print("\n=== ledger_entries for account_id=8 (A1001 FA computers) ===")
             r5 = await db.execute(text(
-                "SELECT id, journal_entry_id, entry_type, amount FROM account_master.ledger_entries WHERE account_id=9"
+                "SELECT id, journal_entry_id, entry_type, amount FROM account_master.ledger_entries WHERE account_id=8"
             ))
             rows5 = r5.fetchall()
             print(f"  count: {len(rows5)}")

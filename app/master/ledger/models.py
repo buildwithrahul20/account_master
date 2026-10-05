@@ -98,6 +98,16 @@ class FixedAsset(Base):
         nullable=True,
     )
     state: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # Detail-view metadata. Populated by the posting side; null until then.
+    serial_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    warranty: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    department: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    custodian: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    insurance: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    amc_status: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    salvage_value: Mapped[Decimal | None] = mapped_column(Numeric(15, 2), nullable=True)
+    remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
     purchase_value: Mapped[Decimal] = mapped_column(
         Numeric(15, 2), nullable=False, default=Decimal("0")
     )

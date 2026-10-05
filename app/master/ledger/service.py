@@ -346,12 +346,13 @@ async def get_fixed_asset_entries(
         .scalar_subquery()
     )
 
+    # PRD §2.1: description is auto-formatted as "Fixed Asset:- [Vendor Name]".
     description_expr = case(
-        (JournalEntry.narration.is_not(None), JournalEntry.narration),
         (
             FixedAsset.vendor_name.is_not(None),
             func.concat("Fixed Asset:- ", FixedAsset.vendor_name),
         ),
+        (JournalEntry.narration.is_not(None), JournalEntry.narration),
         else_=None,
     ).label("description")
 
@@ -475,6 +476,15 @@ async def get_fixed_asset_details(
                 FixedAsset.vendor_name,
                 FixedAsset.asset_tag,
                 FixedAsset.state,
+                FixedAsset.serial_number,
+                FixedAsset.location,
+                FixedAsset.warranty,
+                FixedAsset.department,
+                FixedAsset.custodian,
+                FixedAsset.insurance,
+                FixedAsset.amc_status,
+                FixedAsset.salvage_value,
+                FixedAsset.remarks,
                 FixedAsset.purchase_value,
                 FixedAsset.accumulated_dep,
                 Account.gl_code,
@@ -519,9 +529,9 @@ async def get_fixed_asset_details(
         assetMetadata=AssetMetadata(
             glCode=row.gl_code,
             purchaseDate=row.voucher_date,
-            serialNumber=None,
-            location=None,
-            warranty=None,
+            serialNumber=row.serial_number,
+            location=row.location,
+            warranty=row.warranty,
             customer=row.customer,
             site=row.site,
             state=row.state,
@@ -530,14 +540,14 @@ async def get_fixed_asset_details(
         additionalInfo=AdditionalInfo(
             vendorName=row.vendor_name,
             invoiceNo=row.source_ref_no,
-            department=None,
-            custodian=None,
-            insurance=None,
-            amcStatus=None,
+            department=row.department,
+            custodian=row.custodian,
+            insurance=row.insurance,
+            amcStatus=row.amc_status,
             approvedBy=str(row.approved_by) if row.approved_by else None,
         ),
         financialRules=FinancialRules(
-            salvageValue=None,
+            salvageValue=row.salvage_value,
             usefulLife=useful_life_str,
             depreciationRate=f"{row.depreciation_rate:g}%",
             depreciationMethod=row.depreciation_method,
@@ -552,7 +562,7 @@ async def get_fixed_asset_details(
             )
         ],
         narration=row.narration,
-        remarks=None,
+        remarks=row.remarks,
     )
 
 

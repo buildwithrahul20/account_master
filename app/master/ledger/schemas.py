@@ -89,9 +89,9 @@ class FixedAssetEntriesData(BaseModel):
 class AssetMetadata(BaseModel):
     glCode: str
     purchaseDate: date | None = None
-    serialNumber: str | None = None   # not yet in schema
-    location: str | None = None       # not yet in schema
-    warranty: str | None = None       # not yet in schema
+    serialNumber: str | None = None   # null until the posting side populates it
+    location: str | None = None       # null until the posting side populates it
+    warranty: str | None = None       # null until the posting side populates it
     customer: str | None = None
     site: str | None = None
     state: str | None = None
@@ -101,15 +101,15 @@ class AssetMetadata(BaseModel):
 class AdditionalInfo(BaseModel):
     vendorName: str | None = None
     invoiceNo: str | None = None      # source_ref_no from journal_entries
-    department: str | None = None     # not yet in schema
-    custodian: str | None = None      # not yet in schema
-    insurance: str | None = None      # not yet in schema
-    amcStatus: str | None = None      # not yet in schema
+    department: str | None = None     # null until the posting side populates it
+    custodian: str | None = None      # null until the posting side populates it
+    insurance: str | None = None      # null until the posting side populates it
+    amcStatus: str | None = None      # null until the posting side populates it
     approvedBy: str | None = None     # journal_entries.approved_by
 
 
 class FinancialRules(BaseModel):
-    salvageValue: Decimal | None = None     # not yet in schema
+    salvageValue: Decimal | None = None     # null until the posting side populates it
     usefulLife: str | None = None           # "X Years" from asset_categories
     depreciationRate: str | None = None     # "X%" from asset_categories
     depreciationMethod: str | None = None   # WDV | SLM
