@@ -1,7 +1,7 @@
 import math
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import BigInteger, cast, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -32,12 +32,15 @@ async def _get_employee_advance_account_id(db: AsyncSession) -> int:
 
 
 async def _next_employee_code(db: AsyncSession) -> str:
-    result = await db.execute(select(func.max(Employee.employee_code)))
-    max_code = result.scalar()
-    if max_code is None:
-        return "EMP0000001"
-    next_num = int(max_code[3:]) + 1
-    return f"EMP{next_num:07d}"
+    # Numeric max, not string max: codes come in mixed widths (EMP004, EMP1003,
+    # EMP0001004), and as strings "EMP1003" sorts above "EMP0001004", so the next
+    # code collided with an existing one on every attempt.
+    result = await db.execute(
+        select(func.max(cast(func.substr(Employee.employee_code, 4), BigInteger)))
+        .where(Employee.employee_code.op("~")(r"^EMP[0-9]+$"))
+    )
+    max_num = result.scalar()
+    return f"EMP{(max_num or 0) + 1:07d}"
 
 
 def _to_response(emp: Employee) -> EmployeeResponse:
