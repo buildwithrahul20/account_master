@@ -50,3 +50,10 @@ def test_other_non_liability_code_has_no_hint():
         _resolve('X2001003', 'EXPENSE')
     assert exc.value.detail['code'] == 'GL_NOT_LIABILITY'
     assert 'useEndpoint' not in exc.value.detail
+
+
+@pytest.mark.parametrize('voucher_type,label', [
+    ('EXPENSE_VOUCHER', 'Expense'), ('JOURNAL_VOUCHER', 'Journal'), ('PAYMENT_VOUCHER', 'Payment'), (None, 'Journal'),
+])
+def test_reliever_expense_type_label(voucher_type, label):
+    assert service._reliever_expense_voucher_type_display(voucher_type) == label

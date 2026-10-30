@@ -3970,6 +3970,8 @@ def _reliever_expense_voucher_type_display(voucher_type: str | None) -> str:
         return "Bulk Payment"
     if voucher_type in ("JOURNAL_VOUCHER", "JV"):
         return "Journal"
+    if voucher_type in ("EXPENSE_VOUCHER", "EXPENSE"):
+        return "Expense"
     return voucher_type or "Journal"
 
 
