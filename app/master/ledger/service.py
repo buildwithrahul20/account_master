@@ -3697,17 +3697,22 @@ async def _resolve_employee_reliever_account(db: AsyncSession, gl_code: str) -> 
             },
         )
     if account.nature != "LIABILITY":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={
-                "code": "GL_NOT_LIABILITY",
-                "message": (
-                    f"'{gl_code}' has nature='{account.nature}'. "
-                    "Employee reliever account requires a LIABILITY-nature GL account."
-                ),
-                "glCode": gl_code,
-            },
-        )
+        detail = {
+            "code": "GL_NOT_LIABILITY",
+            "message": (
+                f"'{gl_code}' has nature='{account.nature}'. "
+                "Employee reliever account requires a LIABILITY-nature GL account."
+            ),
+            "glCode": gl_code,
+        }
+        # The reliever expense ledger has its own fixed endpoints; point callers there.
+        if gl_code == _RELIEVER_EXPENSE_GL_CODE:
+            detail["message"] += (
+                f" The reliever expense ledger for {gl_code} is served at "
+                f"{_RELIEVER_EXPENSE_ENDPOINT}/header, /entries and /footer."
+            )
+            detail["useEndpoint"] = f"{_RELIEVER_EXPENSE_ENDPOINT}/header"
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
 
     return account
 
@@ -3949,6 +3954,7 @@ async def get_employee_reliever_footer(
 # ──────────────────────────────────────────────────────────────────────────────
 
 _RELIEVER_EXPENSE_GL_CODE = "X2002002001"
+_RELIEVER_EXPENSE_ENDPOINT = "/api/v1/account-master/ledger/expense/reliever"
 
 
 def _format_expense_running_balance(amount: Decimal | None) -> str:
