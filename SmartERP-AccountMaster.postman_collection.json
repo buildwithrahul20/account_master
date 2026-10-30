@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "smarterp-account-master",
     "name": "SmartERP - Account Master",
-    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: {{base_url}}\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json\n\nLogin: only employees with designation 'Account Manager' can log in (e.g. am@erp.local / Test@123). Other roles such as OE get 403 'Access restricted to Account Managers only' by design.\nAll API routes are under /api/v1/account-master/*.\n\nSelect the 'Dev' environment (SmartERP-AccountMaster.Dev.postman_environment.json) for the dev server; for a local run set base_url to http://localhost:8002.",
+    "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: {{base_url}}\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json\n\nLogin: only employees with designation 'Account Manager' can log in (e.g. am@erp.local / Test@123). Other roles such as OE get 403 'Access restricted to Account Managers only' by design.\nAll API routes are under /api/v1/account-master/*.\n\nSelect the 'Dev' environment (SmartERP-AccountMaster.Dev.postman_environment.json) for the dev server; for a local run set base_url to http://localhost:8002.\n\nEP 21 (Branch Conveyance Expense, X2001003): /ledger/expense/conveyance/header|entries|footer. /ledger/expense/internal/X2001003/* returns the same data.\nEmployee advance ledgers take A3001001001-EMP-<n> codes: get them from GET /ledger/employee-advances.\nNot included on purpose: DELETE /employees (deletes every employee, org:admin only).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -97,6 +97,10 @@
     {
       "key": "fixedAssetEntryId",
       "value": ""
+    },
+    {
+      "key": "employeeId",
+      "value": ""
     }
   ],
   "item": [
@@ -127,7 +131,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Healthy\", () => pm.expect(pm.response.json().status).to.eql(\"healthy\"));"
                 ]
               }
             }
@@ -226,7 +230,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -264,7 +268,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -296,14 +300,6 @@
                   "key": "type",
                   "value": "ACCOUNT",
                   "description": "FOLDER | SUBFOLDER | SUB_SUBFOLDER | ACCOUNT"
-                },
-                {
-                  "key": "parentCode",
-                  "value": "{{lastParentCode}}"
-                },
-                {
-                  "key": "type",
-                  "value": "ACCOUNT"
                 }
               ]
             },
@@ -322,7 +318,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -333,7 +329,7 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/api/v1/account-master/accounts",
+              "raw": "{{base_url}}/api/v1/account-master/accounts?page=1&limit=20&includeInactive=false&sortBy=code&sortOrder=asc",
               "host": [
                 "{{base_url}}"
               ],
@@ -357,27 +353,32 @@
                 {
                   "key": "parentCode",
                   "value": "",
-                  "description": "Filter by parent GL code"
+                  "description": "Filter by parent GL code",
+                  "disabled": true
                 },
                 {
                   "key": "type",
                   "value": "",
-                  "description": "FOLDER | SUBFOLDER | SUB_SUBFOLDER | ACCOUNT"
+                  "description": "FOLDER | SUBFOLDER | SUB_SUBFOLDER | ACCOUNT",
+                  "disabled": true
                 },
                 {
                   "key": "targetType",
                   "value": "",
-                  "description": "Alias filter for UI dropdowns"
+                  "description": "Alias filter for UI dropdowns",
+                  "disabled": true
                 },
                 {
                   "key": "isPostable",
                   "value": "",
-                  "description": "true | false"
+                  "description": "true | false",
+                  "disabled": true
                 },
                 {
                   "key": "search",
                   "value": "",
-                  "description": "Search by name or code"
+                  "description": "Search by name or code",
+                  "disabled": true
                 },
                 {
                   "key": "includeInactive",
@@ -411,7 +412,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -460,12 +461,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const j = pm.response.json();",
-                  "if (j && j.results) {",
-                  "    pm.collectionVariables.set('lastAccountId', String(j.results.id ?? ''));",
-                  "    pm.collectionVariables.set('lastAccountCode', String(j.results.code ?? ''));",
+                  "const res = pm.response.json();",
+                  "if (res && res.results) {",
+                  "    pm.collectionVariables.set(\"lastAccountId\",   String(res.results.id   ?? \"\"));",
+                  "    pm.collectionVariables.set(\"lastAccountCode\", String(res.results.code ?? \"\"));",
+                  "    console.log(\"account id =\", res.results.id, \" code =\", res.results.code);",
                   "}",
-                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -516,7 +519,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -554,7 +557,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                 ]
               }
             }
@@ -562,6 +565,257 @@
         }
       ],
       "description": "CRUD operations for the Chart of Accounts hierarchy (GL codes)."
+    },
+    {
+      "name": "Employees",
+      "item": [
+        {
+          "name": "Create Employee (throwaway)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/v1/account-master/employees",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "account-master",
+                "employees"
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Postman\",\n  \"last_name\": \"Check\",\n  \"email\": \"postman.check.{{$timestamp}}@example.com\",\n  \"joining_date\": \"2026-01-01\",\n  \"password\": \"Test@123\",\n  \"region\": \"NORTH\",\n  \"designation\": \"Operation Executive\",\n  \"department\": \"Operations\",\n  \"employment_type\": \"FULL_TIME\",\n  \"basic_salary\": 20000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res && res.results && res.results.id) { pm.collectionVariables.set('employeeId', String(res.results.id)); }",
+                  "pm.test(\"Status 200/201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test(\"Has results\", () => pm.expect(res).to.have.property(\"results\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Employees",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/account-master/employees?page=1&limit=20&search=Postman&includeInactive=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "account-master",
+                "employees"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "Postman",
+                  "description": "Name/email search"
+                },
+                {
+                  "key": "department",
+                  "value": "",
+                  "description": "",
+                  "disabled": true
+                },
+                {
+                  "key": "employmentType",
+                  "value": "",
+                  "description": "FULL_TIME | PART_TIME | CONTRACT | INTERN",
+                  "disabled": true
+                },
+                {
+                  "key": "includeInactive",
+                  "value": "false",
+                  "description": ""
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Employee",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/account-master/employees/{{employeeId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "account-master",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update Employee",
+          "request": {
+            "method": "PUT",
+            "url": {
+              "raw": "{{base_url}}/api/v1/account-master/employees/{{employeeId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "account-master",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"department\": \"Postman QA\",\n  \"phone\": \"9000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Employee (deactivates)",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/api/v1/account-master/employees/{{employeeId}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "account-master",
+                "employees",
+                "{{employeeId}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Runs against a throwaway employee it creates, then deactivates it. DELETE /employees (all employees, org:admin) is intentionally left out."
     },
     {
       "name": "Ledger Views",
@@ -574,7 +828,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/{{fixedAssetGl}}/summary",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/{{fixedAssetGl}}/summary?includeDisposed=false",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -591,7 +845,8 @@
                     {
                       "key": "asOfDate",
                       "value": "",
-                      "description": "ISO date (YYYY-MM-DD) — defaults to today"
+                      "description": "ISO date (YYYY-MM-DD) — defaults to today",
+                      "disabled": true
                     },
                     {
                       "key": "includeDisposed",
@@ -614,7 +869,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -625,7 +880,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/{{fixedAssetGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/fixed-assets/{{fixedAssetGl}}/entries?page=1&limit=20&sortBy=date&sortOrder=desc&includeReversed=false",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -652,32 +907,38 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "asOfDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "PURCHASE | DEPRECIATION | DISPOSAL | ADJUSTMENT"
+                      "description": "PURCHASE | DEPRECIATION | DISPOSAL | ADJUSTMENT",
+                      "disabled": true
                     },
                     {
                       "key": "assetStatus",
                       "value": "",
-                      "description": "ACTIVE | DISPOSED | UNDER_MAINTENANCE"
+                      "description": "ACTIVE | DISPOSED | UNDER_MAINTENANCE",
+                      "disabled": true
                     },
                     {
                       "key": "assetTag",
                       "value": "",
-                      "description": "Asset tag filter"
+                      "description": "Asset tag filter",
+                      "disabled": true
                     },
                     {
                       "key": "sortBy",
@@ -709,12 +970,10 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "const j = pm.response.json();",
-                      "if (j && j.results && j.results.entries && j.results.entries.length) {",
-                      "    pm.collectionVariables.set('fixedAssetEntryId', String(j.results.entries[0].entryId));",
-                      "}",
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "const fa = (pm.response.json().results || {}).entries || [];",
+                      "if (fa.length) { pm.collectionVariables.set('fixedAssetEntryId', fa[0].entryId); }"
                     ]
                   }
                 }
@@ -755,7 +1014,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -766,6 +1025,55 @@
         {
           "name": "Employee Advances",
           "item": [
+            {
+              "name": "Employee Advances — List (saves employeeGl)",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "employee-advances"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "Employee name or id",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "description": "Lists every employee advance ledger. The per-employee requests below take one of these glCode values (A3001001001-EMP-<n>), not an X... expense code."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const res = pm.response.json();",
+                      "const first = res && res.results && (res.results.items || [])[0];",
+                      "if (first && first.glCode) { pm.collectionVariables.set('employeeGl', first.glCode); }",
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has items\", () => pm.expect(res.results.items).to.be.an(\"array\"));"
+                    ]
+                  }
+                }
+              ]
+            },
             {
               "name": "Employee Advances — Validate Settlement",
               "request": {
@@ -787,12 +1095,8 @@
                   "query": [
                     {
                       "key": "creditAmount",
-                      "value": "1000",
+                      "value": "1",
                       "description": "Credit amount to validate (must be > 0)"
-                    },
-                    {
-                      "key": "creditAmount",
-                      "value": "1"
                     }
                   ]
                 },
@@ -810,7 +1114,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -821,7 +1125,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-advances/{{employeeGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -848,22 +1152,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "ADVANCE | SETTLEMENT | ADJUSTMENT"
+                      "description": "ADVANCE | SETTLEMENT | ADJUSTMENT",
+                      "disabled": true
                     },
                     {
                       "key": "status",
                       "value": "",
-                      "description": "OPEN | PARTIALLY_SETTLED | SETTLED"
+                      "description": "OPEN | PARTIALLY_SETTLED | SETTLED",
+                      "disabled": true
                     }
                   ]
                 },
@@ -881,7 +1189,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -920,7 +1228,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -959,7 +1267,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1003,7 +1311,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1014,7 +1322,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/reliever/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/reliever/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1041,17 +1349,20 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Search term"
+                      "description": "Search term",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1069,7 +1380,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1108,7 +1419,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1152,7 +1463,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1163,7 +1474,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/bank/{{bankGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/bank/{{bankGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1190,17 +1501,20 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "status",
                       "value": "",
-                      "description": "CLEARED | UNCLEARED | BOUNCED"
+                      "description": "CLEARED | UNCLEARED | BOUNCED",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1218,7 +1532,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1257,7 +1571,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1301,7 +1615,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1312,7 +1626,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-receivable/{{tdsReceivableGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-receivable/{{tdsReceivableGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1339,17 +1653,20 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "quarter",
                       "value": "",
-                      "description": "Q1 | Q2 | Q3 | Q4"
+                      "description": "Q1 | Q2 | Q3 | Q4",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1367,7 +1684,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1406,7 +1723,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1438,17 +1755,14 @@
                   "query": [
                     {
                       "key": "creditAmount",
-                      "value": "5000",
+                      "value": "1",
                       "description": "Amount to amortize (> 0)"
                     },
                     {
                       "key": "jvDate",
                       "value": "",
-                      "description": "Journal voucher date (ISO)"
-                    },
-                    {
-                      "key": "creditAmount",
-                      "value": "1"
+                      "description": "Journal voucher date (ISO)",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1466,7 +1780,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1477,7 +1791,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/prepaid/{{prepaidGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1504,22 +1818,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "voucherType",
                       "value": "",
-                      "description": "Voucher type filter"
+                      "description": "Voucher type filter",
+                      "disabled": true
                     },
                     {
                       "key": "vendor",
                       "value": "",
-                      "description": "Vendor name filter"
+                      "description": "Vendor name filter",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1537,7 +1855,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1576,7 +1894,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1620,7 +1938,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1631,7 +1949,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/sundry-debtors/{{clientCode}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/sundry-debtors/{{clientCode}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1658,22 +1976,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "INVOICE | RECEIPT | CREDIT_NOTE"
+                      "description": "INVOICE | RECEIPT | CREDIT_NOTE",
+                      "disabled": true
                     },
                     {
                       "key": "searchTerm",
                       "value": "",
-                      "description": "Search by invoice no or narration"
+                      "description": "Search by invoice no or narration",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1691,7 +2013,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1730,7 +2052,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1774,7 +2096,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1785,7 +2107,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/gst-input/{{gstInputGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/gst-input/{{gstInputGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1812,22 +2134,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "status",
                       "value": "",
-                      "description": "CLAIMABLE | CLAIMED | INELIGIBLE"
+                      "description": "CLAIMABLE | CLAIMED | INELIGIBLE",
+                      "disabled": true
                     },
                     {
                       "key": "searchTerm",
                       "value": "",
-                      "description": "Search term"
+                      "description": "Search term",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1845,7 +2171,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1884,7 +2210,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1928,7 +2254,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -1939,7 +2265,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/conveyance-payable/{{conveyanceGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/conveyance-payable/{{conveyanceGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -1966,22 +2292,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "ACCRUAL | PAYMENT"
+                      "description": "ACCRUAL | PAYMENT",
+                      "disabled": true
                     },
                     {
                       "key": "status",
                       "value": "",
-                      "description": "PENDING | PAID"
+                      "description": "PENDING | PAID",
+                      "disabled": true
                     }
                   ]
                 },
@@ -1999,7 +2329,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2038,7 +2368,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2082,7 +2412,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2093,7 +2423,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/salary-liability/{{salaryLiabGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/salary-liability/{{salaryLiabGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -2120,17 +2450,20 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "batchSearch",
                       "value": "",
-                      "description": "Payroll batch ID or month"
+                      "description": "Payroll batch ID or month",
+                      "disabled": true
                     }
                   ]
                 },
@@ -2148,7 +2481,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2187,7 +2520,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2231,7 +2564,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2242,7 +2575,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-payable/{{tdsPayableGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/tds-payable/{{tdsPayableGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -2269,7 +2602,8 @@
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Search by deductee or challan no"
+                      "description": "Search by deductee or challan no",
+                      "disabled": true
                     }
                   ]
                 },
@@ -2287,7 +2621,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2326,7 +2660,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2370,7 +2704,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2381,7 +2715,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-reliever/{{relieverGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/employee-reliever/{{relieverGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -2408,22 +2742,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "ACCRUAL | PAYMENT"
+                      "description": "ACCRUAL | PAYMENT",
+                      "disabled": true
                     },
                     {
                       "key": "status",
                       "value": "",
-                      "description": "PENDING | PAID"
+                      "description": "PENDING | PAID",
+                      "disabled": true
                     }
                   ]
                 },
@@ -2441,7 +2779,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2480,7 +2818,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2524,7 +2862,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2535,7 +2873,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/vendor/{{vendorCode}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/vendor/{{vendorCode}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -2562,32 +2900,38 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Search term"
+                      "description": "Search term",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "BILL | PAYMENT | DEBIT_NOTE | CREDIT_NOTE"
+                      "description": "BILL | PAYMENT | DEBIT_NOTE | CREDIT_NOTE",
+                      "disabled": true
                     },
                     {
                       "key": "statusFilter",
                       "value": "",
-                      "description": "OPEN | PARTIAL | PAID | OVERDUE"
+                      "description": "OPEN | PARTIAL | PAID | OVERDUE",
+                      "disabled": true
                     },
                     {
                       "key": "category",
                       "value": "",
-                      "description": "GL prefix category filter"
+                      "description": "GL prefix category filter",
+                      "disabled": true
                     }
                   ]
                 },
@@ -2605,7 +2949,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2644,7 +2988,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2688,7 +3032,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2699,7 +3043,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/statutory-liability/{{gstPayableGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/statutory-liability/{{gstPayableGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -2726,7 +3070,8 @@
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Search by GSTIN or period"
+                      "description": "Search by GSTIN or period",
+                      "disabled": true
                     }
                   ]
                 },
@@ -2744,7 +3089,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2783,7 +3128,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2827,7 +3172,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2838,7 +3183,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/revenue/{{revenueGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/revenue/{{revenueGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -2865,22 +3210,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "INVOICE | CREDIT_NOTE | RECEIPT"
+                      "description": "INVOICE | CREDIT_NOTE | RECEIPT",
+                      "disabled": true
                     },
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Search term"
+                      "description": "Search term",
+                      "disabled": true
                     }
                   ]
                 },
@@ -2898,7 +3247,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2937,7 +3286,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2982,7 +3331,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -2993,7 +3342,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/internal/{{internalExpGl}}/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/internal/{{internalExpGl}}/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -3021,22 +3370,26 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Employee name or voucher no"
+                      "description": "Employee name or voucher no",
+                      "disabled": true
                     },
                     {
                       "key": "costCenter",
                       "value": "",
-                      "description": "Cost center code"
+                      "description": "Cost center code",
+                      "disabled": true
                     }
                   ]
                 },
@@ -3054,7 +3407,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -3094,7 +3447,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -3138,7 +3491,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -3149,7 +3502,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/hk-materials/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/hk-materials/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -3176,27 +3529,32 @@
                     {
                       "key": "fromDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "toDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "search",
                       "value": "",
-                      "description": "Search term"
+                      "description": "Search term",
+                      "disabled": true
                     },
                     {
                       "key": "entryType",
                       "value": "",
-                      "description": "PO | GRN | PAYMENT"
+                      "description": "PO | GRN | PAYMENT",
+                      "disabled": true
                     },
                     {
                       "key": "vendorName",
                       "value": "",
-                      "description": "Vendor name filter"
+                      "description": "Vendor name filter",
+                      "disabled": true
                     }
                   ]
                 },
@@ -3214,7 +3572,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -3258,7 +3616,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -3269,7 +3627,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/salary-wages/entries",
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/salary-wages/entries?page=1&limit=20",
                   "host": [
                     "{{base_url}}"
                   ],
@@ -3296,22 +3654,26 @@
                     {
                       "key": "department",
                       "value": "",
-                      "description": "Department code"
+                      "description": "Department code",
+                      "disabled": true
                     },
                     {
                       "key": "costCenter",
                       "value": "",
-                      "description": "Cost center code"
+                      "description": "Cost center code",
+                      "disabled": true
                     },
                     {
                       "key": "startDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     },
                     {
                       "key": "endDate",
                       "value": "",
-                      "description": "ISO date"
+                      "description": "ISO date",
+                      "disabled": true
                     }
                   ]
                 },
@@ -3329,7 +3691,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
@@ -3368,13 +3730,227 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                      "pm.test(\"Success true\", () => pm.expect(pm.response.json().success).to.be.true);"
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
                     ]
                   }
                 }
               ]
             }
           ]
+        },
+        {
+          "name": "Conveyance Expense (X2001003) — EP 21",
+          "item": [
+            {
+              "name": "Conveyance Expense — Header",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/conveyance/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "expense",
+                    "conveyance",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "pm.test(\"GL is X2001003\", () => pm.expect(pm.response.json().results.glCode).to.eql(\"X2001003\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Conveyance Expense — Entries",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/conveyance/entries?page=1&limit=50",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "expense",
+                    "conveyance",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": ""
+                    },
+                    {
+                      "key": "limit",
+                      "value": "50",
+                      "description": "Max 200"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "",
+                      "description": "ISO date",
+                      "disabled": true
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "",
+                      "description": "ISO date",
+                      "disabled": true
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "",
+                      "description": "Entry type filter",
+                      "disabled": true
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "",
+                      "description": "Cost center code",
+                      "disabled": true
+                    },
+                    {
+                      "key": "employee",
+                      "value": "",
+                      "description": "Employee ID or name",
+                      "disabled": true
+                    },
+                    {
+                      "key": "statusFilter",
+                      "value": "",
+                      "description": "Status filter",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Conveyance Expense — Footer",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/conveyance/footer",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "expense",
+                    "conveyance",
+                    "footer"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ]
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Conveyance Expense — Header via /expense/internal/X2001003",
+              "request": {
+                "method": "GET",
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/expense/internal/X2001003/header",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "expense",
+                    "internal",
+                    "X2001003",
+                    "header"
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "description": "Same data as the EP 21 header; kept for screens that call the internal-expense URL."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "pm.test(\"GL is X2001003\", () => pm.expect(pm.response.json().results.glCode).to.eql(\"X2001003\"));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Branch Conveyance Expense ledger (EP 21)."
         }
       ],
       "description": "Read-only specialized ledger endpoints. Set the appropriate GL code variable before running."
