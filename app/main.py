@@ -18,7 +18,7 @@ from app.shared.schemas import ApiErrorResponse, ErrorDetail
 
 from fastapi import Depends
 
-from app.auth.dependencies import require_account_manager
+from app.auth.dependencies import require_accounts_role
 from app.auth.router import router as auth_router
 from app.master.accounts.router import router as accounts_router
 from app.master.employees.router import router as employees_router
@@ -98,7 +98,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 # Auth
 app.include_router(auth_router, prefix="/api/v1/account-master/auth", tags=["Auth"])
 
-_auth_dep = [Depends(require_account_manager)]
+_auth_dep = [Depends(require_accounts_role)]
 
 # Chart of Accounts
 app.include_router(accounts_router, prefix="/api/v1/account-master/accounts", tags=["Chart of Accounts"], dependencies=_auth_dep)
