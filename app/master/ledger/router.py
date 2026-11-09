@@ -1762,3 +1762,10 @@ async def get_conveyance_expense_footer(
         status_filter=statusFilter,
     )
     return success_response(data.model_dump())
+
+
+# Branch-wise salary ledgers (X1001{bbb}{nnn} / L2002{bbb}{nnn}) - posted by erp_accounts' payroll
+# branch salary lock JV. Kept in its own module; mounted here so it shares this router's prefix/auth.
+from app.master.ledger.branch_salary_router import router as branch_salary_router  # noqa: E402
+
+router.include_router(branch_salary_router)

@@ -288,7 +288,7 @@ def _ledger_trio(label: str, base_path: str,
                  entries_params: list[tuple] | None = None) -> list:
     """
     Returns [header, entries, footer] items for a standard ledger trio.
-    base_path  : e.g.  /api/v1/master/ledger/bank/{gl_var}
+    base_path  : e.g.  /api/v1/account-master/ledger/bank/{gl_var}
     entries_params: additional query params beyond page/limit.
     """
     default_q = [
