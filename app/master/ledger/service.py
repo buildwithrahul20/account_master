@@ -3697,17 +3697,22 @@ async def _resolve_employee_reliever_account(db: AsyncSession, gl_code: str) -> 
             },
         )
     if account.nature != "LIABILITY":
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={
-                "code": "GL_NOT_LIABILITY",
-                "message": (
-                    f"'{gl_code}' has nature='{account.nature}'. "
-                    "Employee reliever account requires a LIABILITY-nature GL account."
-                ),
-                "glCode": gl_code,
-            },
-        )
+        detail = {
+            "code": "GL_NOT_LIABILITY",
+            "message": (
+                f"'{gl_code}' has nature='{account.nature}'. "
+                "Employee reliever account requires a LIABILITY-nature GL account."
+            ),
+            "glCode": gl_code,
+        }
+        # The reliever expense ledger has its own fixed endpoints; point callers there.
+        if gl_code == _RELIEVER_EXPENSE_GL_CODE:
+            detail["message"] += (
+                f" The reliever expense ledger for {gl_code} is served at "
+                f"{_RELIEVER_EXPENSE_ENDPOINT}/header, /entries and /footer."
+            )
+            detail["useEndpoint"] = f"{_RELIEVER_EXPENSE_ENDPOINT}/header"
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)
 
     return account
 
@@ -3949,6 +3954,7 @@ async def get_employee_reliever_footer(
 # ──────────────────────────────────────────────────────────────────────────────
 
 _RELIEVER_EXPENSE_GL_CODE = "X2002002001"
+_RELIEVER_EXPENSE_ENDPOINT = "/api/v1/account-master/ledger/expense/reliever"
 
 
 def _format_expense_running_balance(amount: Decimal | None) -> str:
@@ -3964,6 +3970,8 @@ def _reliever_expense_voucher_type_display(voucher_type: str | None) -> str:
         return "Bulk Payment"
     if voucher_type in ("JOURNAL_VOUCHER", "JV"):
         return "Journal"
+    if voucher_type in ("EXPENSE_VOUCHER", "EXPENSE"):
+        return "Expense"
     return voucher_type or "Journal"
 
 
@@ -5255,6 +5263,13 @@ def _fmt_internal_balance(running: Decimal | None) -> str:
     return f"{abs(val):.2f} {label}"
 
 
+def _internal_expense_codes() -> list[str]:
+    """Every GL code /expense/internal/{gl_code} answers: the unified internal expense
+    accounts plus Branch Office Rent (EP 22) and Branch Conveyance (EP 21), which are
+    served through their own ledgers."""
+    return [*_INTERNAL_EXPENSE_GL_MAP, _RENT_EXPENSE_GL_CODE, _CONVEYANCE_EXPENSE_GL_CODE]
+
+
 async def _resolve_internal_expense_account(db: AsyncSession, gl_code: str) -> Account:
     if gl_code not in _INTERNAL_EXPENSE_GL_MAP:
         raise HTTPException(
@@ -5263,10 +5278,10 @@ async def _resolve_internal_expense_account(db: AsyncSession, gl_code: str) -> A
                 "code": "UNSUPPORTED_GL_CODE",
                 "message": (
                     f"'{gl_code}' is not a supported internal expense GL code. "
-                    f"Supported codes: {', '.join(_INTERNAL_EXPENSE_GL_MAP)}."
+                    f"Supported codes: {', '.join(_internal_expense_codes())}."
                 ),
                 "glCode": gl_code,
-                "supportedCodes": list(_INTERNAL_EXPENSE_GL_MAP),
+                "supportedCodes": _internal_expense_codes(),
             },
         )
 
@@ -5311,6 +5326,9 @@ async def get_internal_expense_header(
 ) -> InternalExpenseHeaderData | RentExpenseHeaderData:
     if gl_code == _RENT_EXPENSE_GL_CODE:
         return await get_rent_expense_header(db)
+    if gl_code == _CONVEYANCE_EXPENSE_GL_CODE:
+        # EP 21 has its own endpoints; serve the same data here so either URL works.
+        return await get_conveyance_expense_header(db)
 
     account = await _resolve_internal_expense_account(db, gl_code)
     expense_name, parent_label = _INTERNAL_EXPENSE_GL_MAP[gl_code]
@@ -5408,6 +5426,18 @@ async def get_internal_expense_entries(
             limit=limit,
             from_date=from_date,
             to_date=to_date,
+            status_filter=status_filter,
+        )
+    if gl_code == _CONVEYANCE_EXPENSE_GL_CODE:
+        return await get_conveyance_expense_entries(
+            db,
+            page=page,
+            limit=limit,
+            from_date=from_date,
+            to_date=to_date,
+            entry_type_filter=None,
+            cost_center=cost_center,
+            employee=search,
             status_filter=status_filter,
         )
 
@@ -5574,6 +5604,15 @@ async def get_internal_expense_footer(
             to_date=to_date,
             cost_center=cost_center,
             site=site,
+            status_filter=status_filter,
+        )
+    if gl_code == _CONVEYANCE_EXPENSE_GL_CODE:
+        return await get_conveyance_expense_footer(
+            db,
+            from_date=from_date,
+            to_date=to_date,
+            cost_center=cost_center,
+            employee=None,
             status_filter=status_filter,
         )
 

@@ -19,31 +19,30 @@ AUTH_HEADER = [{"key": "Authorization", "value": "Bearer {{token}}"}]
 JSON_HEADER = [{"key": "Content-Type", "value": "application/json"}]
 
 COLLECTION_VARIABLES = [
-    {"key": "base_url",         "value": "http://localhost:8002"},
-    {"key": "token",            "value": ""},
-    {"key": "email",            "value": "admin@smart.com"},
-    {"key": "password",         "value": "admin"},
-    # Chart of Accounts
-    {"key": "lastAccountId",    "value": ""},
-    {"key": "lastAccountCode",  "value": ""},
-    {"key": "lastParentCode",   "value": "A"},
-    # Ledger GL codes (sample defaults for testing)
-    {"key": "fixedAssetGl",     "value": "A1001"},
-    {"key": "employeeGl",       "value": "A3005001"},
-    {"key": "bankGl",           "value": "A3004001"},
-    {"key": "tdsReceivableGl",  "value": "A3006001"},
-    {"key": "prepaidGl",        "value": "A3002001"},
-    {"key": "clientCode",       "value": "A3003001"},
-    {"key": "gstInputGl",       "value": "A3007001"},
-    {"key": "conveyanceGl",     "value": "L2001001"},
-    {"key": "salaryLiabGl",     "value": "L2002001"},
-    {"key": "tdsPayableGl",     "value": "L2003001"},
-    {"key": "relieverGl",       "value": "L2001002"},
-    {"key": "vendorCode",       "value": "L2005001"},
-    {"key": "gstPayableGl",     "value": "L3001001"},
-    {"key": "revenueGl",        "value": "R1001001"},
-    {"key": "internalExpGl",    "value": "X1001001001"},
-    {"key": "fixedAssetEntryId","value": "1"},
+    {"key": "base_url", "value": "https://dev-int.ismart.org/legacy"},
+    {"key": "token", "value": ""},
+    {"key": "email", "value": "am@erp.local"},
+    {"key": "password", "value": "Test@123"},
+    {"key": "lastAccountId", "value": ""},
+    {"key": "lastAccountCode", "value": ""},
+    {"key": "lastParentCode", "value": "A"},
+    {"key": "fixedAssetGl", "value": "A1001"},
+    {"key": "employeeGl", "value": "A3001001001-EMP-006"},
+    {"key": "bankGl", "value": "A3004001001"},
+    {"key": "tdsReceivableGl", "value": "A3006001"},
+    {"key": "prepaidGl", "value": "A3005001"},
+    {"key": "clientCode", "value": "SL-CLI-001"},
+    {"key": "gstInputGl", "value": "A3007001001"},
+    {"key": "conveyanceGl", "value": "L2001001"},
+    {"key": "salaryLiabGl", "value": "L2002001"},
+    {"key": "tdsPayableGl", "value": "L2003001"},
+    {"key": "relieverGl", "value": "L2001002"},
+    {"key": "vendorCode", "value": "L2005_001"},
+    {"key": "gstPayableGl", "value": "L3001"},
+    {"key": "revenueGl", "value": "R1001001"},
+    {"key": "internalExpGl", "value": "X1001002001"},
+    {"key": "fixedAssetEntryId", "value": ""},
+    {"key": "employeeId", "value": ""},
 ]
 
 # ---------------------------------------------------------------------------
@@ -61,12 +60,17 @@ def url(raw_path: str, query_params: list[tuple] | None = None) -> dict:
                   use empty string "" to leave them blank in the collection.
     """
     full_raw = f"{BASE_URL_VAR}{raw_path}"
+    enabled = [(k, v) for k, v, _ in (query_params or []) if v != ""]
+    if enabled:
+        full_raw += "?" + "&".join(f"{k}={v}" for k, v in enabled)
     clean = raw_path.split("?")[0]
     segments = [s for s in clean.lstrip("/").split("/") if s]
     obj: dict = {"raw": full_raw, "host": ["{{base_url}}"], "path": segments}
     if query_params:
+        # Blank optional params stay listed (so the request documents them) but are
+        # disabled: sending an empty value such as ?fromDate= fails validation (422).
         obj["query"] = [
-            {"key": k, "value": v, "description": d}
+            {"key": k, "value": v, "description": d, **({"disabled": True} if v == "" else {})}
             for k, v, d in query_params
         ]
     return obj
@@ -87,24 +91,24 @@ def auth_and_json_headers() -> list:
 def test_script(*lines: str) -> list:
     base = [
         'pm.test("Status 200", () => pm.response.to.have.status(200));',
-        'pm.test("Success true", () => pm.expect(pm.response.json().success).to.be.true);',
+        'pm.test("Has results", () => pm.expect(pm.response.json()).to.have.property("results"));',
     ]
     return [{"listen": "test", "script": {"type": "text/javascript", "exec": base + list(lines)}}]
 
 
 def save_var_script(var_key: str, data_path: str = "id", extra: list | None = None) -> list:
-    """Auto-save a field from res.data into a collection variable."""
+    """Auto-save a field from res.results into a collection variable."""
     lines = [
         "const res = pm.response.json();",
-        "if (res && res.success && res.data !== undefined) {",
-        f'    const val = (res.data["{data_path}"] !== undefined) ? res.data["{data_path}"] : res.data;',
+        "if (res && res.results !== undefined) {",
+        f'    const val = (res.results["{data_path}"] !== undefined) ? res.results["{data_path}"] : res.results;',
         "    if (val !== null && val !== undefined) {",
         f'        pm.collectionVariables.set("{var_key}", String(val));',
         f'        console.log("{var_key} =", String(val));',
         "    }",
         "}",
         'pm.test("Status 200", () => pm.response.to.have.status(200));',
-        'pm.test("Success true", () => pm.expect(pm.response.json().success).to.be.true);',
+        'pm.test("Has results", () => pm.expect(pm.response.json()).to.have.property("results"));',
     ]
     if extra:
         lines += extra
@@ -153,7 +157,10 @@ def health_folder() -> dict:
             "/account-master/health",
             headers=[],
             desc="Liveness probe. No auth required.",
-            events=test_script(),
+            events=[{"listen": "test", "script": {"type": "text/javascript", "exec": [
+                'pm.test("Status 200", () => pm.response.to.have.status(200));',
+                'pm.test("Healthy", () => pm.expect(pm.response.json().status).to.eql("healthy"));',
+            ]}}],
         )
     ])
 
@@ -171,7 +178,7 @@ def auth_folder() -> dict:
         item(
             "Login",
             "POST",
-            "/api/account-master/auth/login",
+            "/api/v1/account-master/auth/login",
             headers=json_headers(),
             body=raw_body({"email": "{{email}}", "password": "{{password}}"}),
             desc="Logs in and auto-saves JWT to {{token}}.",
@@ -185,20 +192,20 @@ def accounts_folder() -> dict:
 
     save_code_and_id = [
         "const res = pm.response.json();",
-        "if (res && res.success && res.data) {",
-        '    pm.collectionVariables.set("lastAccountId",   String(res.data.id   ?? ""));',
-        '    pm.collectionVariables.set("lastAccountCode", String(res.data.code ?? ""));',
-        '    console.log("account id =", res.data.id, " code =", res.data.code);',
+        "if (res && res.results) {",
+        '    pm.collectionVariables.set("lastAccountId",   String(res.results.id   ?? ""));',
+        '    pm.collectionVariables.set("lastAccountCode", String(res.results.code ?? ""));',
+        '    console.log("account id =", res.results.id, " code =", res.results.code);',
         "}",
-        'pm.test("Status 200", () => pm.response.to.have.status(200));',
-        'pm.test("Success true", () => pm.expect(pm.response.json().success).to.be.true);',
+        'pm.test("Status 200/201", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));',
+        'pm.test("Has results", () => pm.expect(pm.response.json()).to.have.property("results"));',
     ]
 
     return folder("Chart of Accounts", [
         item(
             "EP1 — Summary",
             "GET",
-            "/api/account-master/accounts/summary",
+            "/api/v1/account-master/accounts/summary",
             headers=auth_header_only(),
             desc="Dashboard counts: total, by type, active/inactive split.",
             events=test_script(),
@@ -206,7 +213,7 @@ def accounts_folder() -> dict:
         item(
             "EP2 — Account Types",
             "GET",
-            "/api/account-master/accounts/types",
+            "/api/v1/account-master/accounts/types",
             headers=auth_header_only(),
             desc="Returns allowed account types with labels and postable flag.",
             events=test_script(),
@@ -214,7 +221,7 @@ def accounts_folder() -> dict:
         item(
             "EP3 — Generate Code",
             "GET",
-            "/api/account-master/accounts/generate-code",
+            "/api/v1/account-master/accounts/generate-code",
             headers=auth_header_only(),
             query_params=[
                 ("parentCode", "{{lastParentCode}}", "Parent GL code (e.g. A, L, A1001)"),
@@ -226,7 +233,7 @@ def accounts_folder() -> dict:
         item(
             "EP4 — List Accounts",
             "GET",
-            "/api/account-master/accounts",
+            "/api/v1/account-master/accounts",
             headers=auth_header_only(),
             query_params=[
                 ("page",            "1",      "Page number (1-based)"),
@@ -246,25 +253,25 @@ def accounts_folder() -> dict:
         item(
             "EP5 — Create Account",
             "POST",
-            "/api/account-master/accounts",
+            "/api/v1/account-master/accounts",
             headers=auth_and_json_headers(),
-            body=raw_body({"name": "Test Account", "parentCode": "{{lastParentCode}}", "type": "ACCOUNT"}),
+            body=raw_body({"name": "Postman Test Account {{$timestamp}}", "parentCode": "{{lastParentCode}}", "type": "ACCOUNT"}),
             desc="Creates a new GL account under parentCode. Auto-saves id → {{lastAccountId}} and code → {{lastAccountCode}}.",
             events=[{"listen": "test", "script": {"type": "text/javascript", "exec": save_code_and_id}}],
         ),
         item(
             "EP6 — Update Account",
             "PUT",
-            "/api/account-master/accounts/{{lastAccountId}}",
+            "/api/v1/account-master/accounts/{{lastAccountId}}",
             headers=auth_and_json_headers(),
-            body=raw_body({"name": "Updated Account Name"}),
+            body=raw_body({"name": "Postman Updated Account {{$timestamp}}"}),
             desc="Rename or reparent an account by its numeric id.",
             events=test_script(),
         ),
         item(
             "EP7 — Delete Account",
             "DELETE",
-            "/api/account-master/accounts/{{lastAccountId}}",
+            "/api/v1/account-master/accounts/{{lastAccountId}}",
             headers=auth_header_only(),
             desc="Soft-delete (deactivate) an account. Fails if it has children or journal entries.",
             events=test_script(),
@@ -334,7 +341,9 @@ def ledger_folder() -> dict:
                  ("sortOrder",       "desc", "asc | desc"),
                  ("includeReversed", "false", ""),
              ],
-             events=test_script()),
+             events=test_script(
+                 "const fa = (pm.response.json().results || {}).entries || [];",
+                 "if (fa.length) { pm.collectionVariables.set('fixedAssetEntryId', fa[0].entryId); }")),
         item("Fixed Assets — Entry Details", "GET",
              f"{BASE}/fixed-assets/entries/{{{{fixedAssetEntryId}}}}/details",
              auth_header_only(),
@@ -345,10 +354,22 @@ def ledger_folder() -> dict:
     # -- Employee Advances ----------------------------------------------------
     ea_base = f"{BASE}/employee-advances/{{{{employeeGl}}}}"
     sections.append(folder("Employee Advances", [
+        item("Employee Advances — List (saves employeeGl)", "GET", f"{BASE}/employee-advances",
+             auth_header_only(),
+             query_params=[("search", "", "Employee name or id")],
+             desc="Lists every employee advance ledger. The per-employee requests below take one of these "
+                  "glCode values (A3001001001-EMP-<n>), not an X... expense code.",
+             events=[{"listen": "test", "script": {"type": "text/javascript", "exec": [
+                 "const res = pm.response.json();",
+                 "const first = res && res.results && (res.results.items || [])[0];",
+                 "if (first && first.glCode) { pm.collectionVariables.set('employeeGl', first.glCode); }",
+                 'pm.test("Status 200", () => pm.response.to.have.status(200));',
+                 'pm.test("Has items", () => pm.expect(res.results.items).to.be.an("array"));',
+             ]}}]),
         item("Employee Advances — Validate Settlement", "GET",
              f"{ea_base}/validate-settlement",
              auth_header_only(),
-             query_params=[("creditAmount", "1000", "Credit amount to validate (must be > 0)")],
+             query_params=[("creditAmount", "1", "Credit amount to validate (must be > 0)")],
              events=test_script()),
         *_ledger_trio("Employee Advances", ea_base, "employeeGl", [
             ("fromDate",  "", "ISO date"),
@@ -398,7 +419,7 @@ def ledger_folder() -> dict:
              f"{pre_base}/validate-amortization",
              auth_header_only(),
              query_params=[
-                 ("creditAmount", "5000", "Amount to amortize (> 0)"),
+                 ("creditAmount", "1", "Amount to amortize (> 0)"),
                  ("jvDate", "", "Journal voucher date (ISO)"),
              ], events=test_script()),
         item("Prepaid — Entries", "GET", f"{pre_base}/entries", auth_header_only(),
@@ -540,6 +561,33 @@ def ledger_folder() -> dict:
              auth_header_only(), events=test_script()),
     ]))
 
+    # -- Conveyance Expense (EP 21) -----------------------------------------
+    cx_base = f"{BASE}/expense/conveyance"
+    sections.append(folder("Conveyance Expense (X2001003) — EP 21", [
+        item("Conveyance Expense — Header", "GET", f"{cx_base}/header",
+             auth_header_only(), events=test_script(
+                 'pm.test("GL is X2001003", () => pm.expect(pm.response.json().results.glCode).to.eql("X2001003"));')),
+        item("Conveyance Expense — Entries", "GET", f"{cx_base}/entries",
+             auth_header_only(),
+             query_params=[
+                 ("page",         "1",  ""),
+                 ("limit",        "50", "Max 200"),
+                 ("fromDate",     "",   "ISO date"),
+                 ("toDate",       "",   "ISO date"),
+                 ("entryType",    "",   "Entry type filter"),
+                 ("costCenter",   "",   "Cost center code"),
+                 ("employee",     "",   "Employee ID or name"),
+                 ("statusFilter", "",   "Status filter"),
+             ], events=test_script()),
+        item("Conveyance Expense — Footer", "GET", f"{cx_base}/footer",
+             auth_header_only(), events=test_script()),
+        item("Conveyance Expense — Header via /expense/internal/X2001003", "GET",
+             f"{BASE}/expense/internal/X2001003/header", auth_header_only(),
+             desc="Same data as the EP 21 header; kept for screens that call the internal-expense URL.",
+             events=test_script(
+                 'pm.test("GL is X2001003", () => pm.expect(pm.response.json().results.glCode).to.eql("X2001003"));')),
+    ], "Branch Conveyance Expense ledger (EP 21)."))
+
     return folder(
         "Ledger Views",
         sections,
@@ -551,21 +599,48 @@ def ledger_folder() -> dict:
 # Assemble & write
 # ---------------------------------------------------------------------------
 
+def employees_folder() -> dict:
+    """Employees CRUD on a throwaway employee: create -> list -> get -> update -> delete.
+
+    DELETE /employees (no id) deletes every employee and is deliberately not included.
+    """
+    emp_base = "/api/v1/account-master/employees"
+    save_id = [
+        "const res = pm.response.json();",
+        "if (res && res.results && res.results.id) { pm.collectionVariables.set('employeeId', String(res.results.id)); }",
+        'pm.test("Status 200/201", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));',
+        'pm.test("Has results", () => pm.expect(res).to.have.property("results"));',
+    ]
+    return folder("Employees", [
+        item("Create Employee (throwaway)", "POST", emp_base, auth_and_json_headers(),
+             body=raw_body({
+                 "first_name": "Postman", "last_name": "Check",
+                 "email": "postman.check.{{$timestamp}}@example.com",
+                 "joining_date": "2026-01-01", "password": "Test@123", "region": "NORTH",
+                 "designation": "Operation Executive", "department": "Operations",
+                 "employment_type": "FULL_TIME", "basic_salary": 20000,
+             }),
+             events=[{"listen": "test", "script": {"type": "text/javascript", "exec": save_id}}]),
+        item("List Employees", "GET", emp_base, auth_header_only(),
+             query_params=[("page", "1", ""), ("limit", "20", ""), ("search", "Postman", "Name/email search"),
+                           ("department", "", ""), ("employmentType", "", "FULL_TIME | PART_TIME | CONTRACT | INTERN"),
+                           ("includeInactive", "false", "")],
+             events=test_script()),
+        item("Get Employee", "GET", f"{emp_base}/{{{{employeeId}}}}", auth_header_only(), events=test_script()),
+        item("Update Employee", "PUT", f"{emp_base}/{{{{employeeId}}}}", auth_and_json_headers(),
+             body=raw_body({"department": "Postman QA", "phone": "9000000000"}), events=test_script()),
+        item("Delete Employee (deactivates)", "DELETE", f"{emp_base}/{{{{employeeId}}}}", auth_header_only(),
+             events=test_script()),
+    ], "Runs against a throwaway employee it creates, then deactivates it. "
+       "DELETE /employees (all employees, org:admin) is intentionally left out.")
+
+
 def build_collection() -> dict:
     return {
         "info": {
-            "_postman_id": _uid(),
+            "_postman_id": "smarterp-account-master",
             "name": COLLECTION_NAME,
-            "description": (
-                "SmartERP Account Master API (port 8002).\n\n"
-                "Quick start:\n"
-                "  1. python run.py 8002\n"
-                "  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n"
-                "  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n"
-                "  4. Run any ledger trio: Header → Entries → Footer\n\n"
-                "Base URL: http://localhost:8002  (override {{base_url}} for staging/prod)\n"
-                "Schema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-            ),
+            "description": "SmartERP Account Master API (port 8002).\n\nQuick start:\n  1. python run.py 8002\n  2. Run [Auth > Login] — JWT is auto-saved to {{token}}\n  3. Set GL code variables (fixedAssetGl, bankGl, …) to real codes from your DB\n  4. Run any ledger trio: Header → Entries → Footer\n\nBase URL: {{base_url}}\nSchema: https://schema.getpostman.com/json/collection/v2.1.0/collection.json\n\nLogin: only employees with designation 'Account Manager' can log in (e.g. am@erp.local / Test@123). Other roles such as OE get 403 'Access restricted to Account Managers only' by design.\nAll API routes are under /api/v1/account-master/*.\n\nSelect the 'Dev' environment (SmartERP-AccountMaster.Dev.postman_environment.json) for the dev server; for a local run set base_url to http://localhost:8002.\n\nEP 21 (Branch Conveyance Expense, X2001003): /ledger/expense/conveyance/header|entries|footer. /ledger/expense/internal/X2001003/* returns the same data.\nEmployee advance ledgers take A3001001001-EMP-<n> codes: get them from GET /ledger/employee-advances.\nNot included on purpose: DELETE /employees (deletes every employee, org:admin only).",
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
         "variable": COLLECTION_VARIABLES,
@@ -573,6 +648,7 @@ def build_collection() -> dict:
             health_folder(),
             auth_folder(),
             accounts_folder(),
+            employees_folder(),
             ledger_folder(),
         ],
     }
