@@ -102,6 +102,10 @@ class BranchSalaryLedgersData(BaseModel):
     branchName: str
     fromDate: date | None = None
     toDate: date | None = None
+    totalHeads: int                          # distinct salary heads (head no) of the branch
+    totalLedgers: int                        # expenseLedgerCount + liabilityLedgerCount
+    expenseLedgerCount: int
+    liabilityLedgerCount: int
     heads: list[BranchSalaryHeadTotal]       # only heads that have postings in the period
     totals: BranchSalaryTotals
     expenseLedgers: list[BranchSalaryLedgerItem]
