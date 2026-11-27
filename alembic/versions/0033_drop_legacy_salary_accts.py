@@ -14,8 +14,11 @@ Postings are never deleted here: if any journal line, ledger entry, opening
 balance or other row still references one of these accounts, the migration
 aborts and names the vouchers so they can be dealt with first.
 
+Runs after 0034 so the salary head standardisation is not blocked by it. It is
+safe to re-run: with the legacy accounts already gone it does nothing.
+
 Revision ID: 0033_drop_legacy_salary_accts
-Revises: 0032_seed_branch_salary_ledgers
+Revises: 0034_standardise_salary_heads
 Create Date: 2026-10-28
 """
 from typing import Sequence, Union
@@ -25,7 +28,7 @@ from alembic import op
 
 
 revision: str = "0033_drop_legacy_salary_accts"
-down_revision: Union[str, None] = "0032_seed_branch_salary_ledgers"
+down_revision: Union[str, None] = "0034_standardise_salary_heads"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

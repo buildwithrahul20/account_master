@@ -21,8 +21,12 @@ The liability subfolder L2002 now holds only the branch salary folders, so it is
 Downgrade restores the old names and removes heads 030-077 (aborting if any is referenced).
 Heads 022-028 are left in place, since they existed before this migration.
 
+Runs before 0033 (chain 0032 -> 0034 -> 0033): it only renames and adds branch
+ledgers, so it must not wait on 0033, which aborts while old vouchers still post
+to the legacy L2002 accounts.
+
 Revision ID: 0034_standardise_salary_heads
-Revises: 0033_drop_legacy_salary_accts
+Revises: 0032_seed_branch_salary_ledgers
 Create Date: 2026-11-21
 """
 from typing import Sequence, Union
@@ -32,7 +36,7 @@ from alembic import op
 
 
 revision: str = "0034_standardise_salary_heads"
-down_revision: Union[str, None] = "0033_drop_legacy_salary_accts"
+down_revision: Union[str, None] = "0032_seed_branch_salary_ledgers"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
