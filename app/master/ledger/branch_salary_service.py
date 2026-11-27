@@ -92,13 +92,13 @@ def format_balance(nature: str, balance: Decimal) -> str:
 
 
 def head_name(ledger_name: str, branch_name: str) -> str:
-    """'MUMBAI - Basic Salary Expense' -> 'Basic Salary'; 'MUMBAI - PF Employee Payable Liability'
-    -> 'PF Employee Payable'; 'MUMBAI - Salary Deduction Clearing' stays 'Salary Deduction Clearing'."""
+    """'MUMBAI - Basic Salary Expense' -> 'Basic Salary'; 'MUMBAI - Employer PF Payable' -> 'Employer PF';
+    'MUMBAI - Salary Deduction Clearing' stays 'Salary Deduction Clearing'."""
     name = ledger_name
     prefix = f"{branch_name} - "
     if name.upper().startswith(prefix.upper()):
         name = name[len(prefix):]
-    for suffix in (" Expense", " Liability"):
+    for suffix in (" Expense", " Liability", " Payable"):
         if name.endswith(suffix):
             return name[: -len(suffix)]
     return name
@@ -260,6 +260,9 @@ async def get_branch_ledgers(
     heads, totals = build_head_totals(expense, liability, exp_folder.name)
     return BranchSalaryLedgersData(
         branchNo=branch_no, branchName=exp_folder.name, fromDate=from_date, toDate=to_date,
+        totalHeads=len({i.headNo for i in expense + liability}),
+        totalLedgers=len(expense) + len(liability),
+        expenseLedgerCount=len(expense), liabilityLedgerCount=len(liability),
         heads=heads, totals=totals, expenseLedgers=expense, liabilityLedgers=liability,
     )
 
