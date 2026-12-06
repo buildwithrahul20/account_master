@@ -4476,6 +4476,414 @@
             }
           ],
           "description": "Branch-wise salary ledgers X1001{bbb}{nnn} (expense) / L2002{bbb}{nnn} (liability), bbb = 101..127 (120 = MUMBAI). Posted by erp_accounts' payroll branch salary lock JV (JVF/{branch}/{MMYY}). Examples: X1001120001 Basic Salary Expense, L2002120001 Basic Salary Liability, L2002120025 Salary Deduction Clearing, L2002120012 PF Employee Payable. Period defaults to {{periodFrom}}..{{periodTo}}."
+        },
+        {
+          "name": "Non-PO Expense (X2003001)",
+          "item": [
+            {
+              "name": "Non-PO Expense — Summary",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "pm.test(\"Balance type DR\", () => pm.expect(pm.response.json().results.summaryCards.balanceType).to.be.oneOf([\"DR\",\"CR\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/non-po-expense/{{nonPoExpenseGl}}/summary",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "non-po-expense",
+                    "{{nonPoExpenseGl}}",
+                    "summary"
+                  ],
+                  "query": [
+                    {
+                      "key": "fromDate",
+                      "value": "{{periodFrom}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "{{periodTo}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "BR120",
+                      "disabled": true
+                    },
+                    {
+                      "key": "siteState",
+                      "value": "Maharashtra",
+                      "disabled": true
+                    },
+                    {
+                      "key": "billable",
+                      "value": "No",
+                      "disabled": true
+                    },
+                    {
+                      "key": "includeReversed",
+                      "value": "false",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Header details, summary cards and filter options. Opening balance = FY opening + filtered postings before fromDate (FY account opening left out when costCenter/siteState/billable is set)."
+              },
+              "response": []
+            },
+            {
+              "name": "Non-PO Expense — Entries",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "pm.test(\"Has pagination\", () => pm.expect(pm.response.json().results).to.have.property(\"pagination\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/non-po-expense/{{nonPoExpenseGl}}/entries?page=1&limit=20&sortBy=date&sortOrder=asc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "non-po-expense",
+                    "{{nonPoExpenseGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "{{periodFrom}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "{{periodTo}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "BR120",
+                      "disabled": true
+                    },
+                    {
+                      "key": "siteState",
+                      "value": "Maharashtra",
+                      "disabled": true
+                    },
+                    {
+                      "key": "billable",
+                      "value": "No",
+                      "disabled": true
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "Expense Voucher",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "NPO-",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "date"
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "asc"
+                    },
+                    {
+                      "key": "includeReversed",
+                      "value": "false",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Paginated grid. With sortBy=date and no search an Opening row (rowType=opening) is first (asc) / last (desc)."
+              },
+              "response": []
+            },
+            {
+              "name": "Non-PO Expense — Folder code rejected (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/non-po-expense/X2003/summary",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "non-po-expense",
+                    "X2003",
+                    "summary"
+                  ]
+                },
+                "description": "Folder codes are not postable: 400 INVALID_GL_CODE."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Non-PO Liability (L2001003)",
+          "item": [
+            {
+              "name": "Non-PO Liability — Summary",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "pm.test(\"Balance type CR\", () => pm.expect(pm.response.json().results.summaryCards.balanceType).to.be.oneOf([\"DR\",\"CR\"]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/non-po-liability/{{nonPoLiabilityGl}}/summary",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "non-po-liability",
+                    "{{nonPoLiabilityGl}}",
+                    "summary"
+                  ],
+                  "query": [
+                    {
+                      "key": "fromDate",
+                      "value": "{{periodFrom}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "{{periodTo}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "BR120",
+                      "disabled": true
+                    },
+                    {
+                      "key": "siteState",
+                      "value": "Maharashtra",
+                      "disabled": true
+                    },
+                    {
+                      "key": "billable",
+                      "value": "No",
+                      "disabled": true
+                    },
+                    {
+                      "key": "includeReversed",
+                      "value": "false",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Header details, summary cards and filter options. Opening balance = FY opening + filtered postings before fromDate (FY account opening left out when costCenter/siteState/billable is set)."
+              },
+              "response": []
+            },
+            {
+              "name": "Non-PO Liability — Entries",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has results\", () => pm.expect(pm.response.json()).to.have.property(\"results\"));",
+                      "pm.test(\"Has pagination\", () => pm.expect(pm.response.json().results).to.have.property(\"pagination\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/non-po-liability/{{nonPoLiabilityGl}}/entries?page=1&limit=20&sortBy=date&sortOrder=asc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "non-po-liability",
+                    "{{nonPoLiabilityGl}}",
+                    "entries"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20"
+                    },
+                    {
+                      "key": "fromDate",
+                      "value": "{{periodFrom}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "toDate",
+                      "value": "{{periodTo}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "costCenter",
+                      "value": "BR120",
+                      "disabled": true
+                    },
+                    {
+                      "key": "siteState",
+                      "value": "Maharashtra",
+                      "disabled": true
+                    },
+                    {
+                      "key": "billable",
+                      "value": "No",
+                      "disabled": true
+                    },
+                    {
+                      "key": "entryType",
+                      "value": "Voucher Accrued",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "NPO-",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "date"
+                    },
+                    {
+                      "key": "sortOrder",
+                      "value": "asc"
+                    },
+                    {
+                      "key": "includeReversed",
+                      "value": "false",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Paginated grid. With sortBy=date and no search an Opening row (rowType=opening) is first (asc) / last (desc)."
+              },
+              "response": []
+            },
+            {
+              "name": "Non-PO Liability — Folder code rejected (400)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/api/v1/account-master/ledger/non-po-liability/L2001/summary",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "account-master",
+                    "ledger",
+                    "non-po-liability",
+                    "L2001",
+                    "summary"
+                  ]
+                },
+                "description": "Folder codes are not postable: 400 INVALID_GL_CODE."
+              },
+              "response": []
+            }
+          ]
         }
       ],
       "description": "Read-only specialized ledger endpoints under /api/v1/account-master/ledger. Set the GL code variable (via the environment) before running."
@@ -4600,6 +5008,14 @@
     {
       "key": "branchSalaryGl",
       "value": "X1001120001"
+    },
+    {
+      "key": "nonPoExpenseGl",
+      "value": "X2003001"
+    },
+    {
+      "key": "nonPoLiabilityGl",
+      "value": "L2001003"
     },
     {
       "key": "periodFrom",

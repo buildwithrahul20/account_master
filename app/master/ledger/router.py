@@ -1769,3 +1769,9 @@ async def get_conveyance_expense_footer(
 from app.master.ledger.branch_salary_router import router as branch_salary_router  # noqa: E402
 
 router.include_router(branch_salary_router)
+
+# Non-PO ledgers (X2003001 expense / L2001003 liability) - posted by erp_accounts' Non-PO expense
+# module. Kept in its own module; mounted here so it shares this router's prefix/auth.
+from app.master.ledger.non_po_router import router as non_po_router  # noqa: E402
+
+router.include_router(non_po_router)
